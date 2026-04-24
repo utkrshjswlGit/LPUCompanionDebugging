@@ -116,12 +116,25 @@ function RecommendationItem({ rec }) {
 export default function Home() {
   const [bonusActive, setBonusActive] = useState(false);
   const [detailData, setDetailData] = useState([]);
-  const [remainingData, setRemainingData] = useState({});
+  const [weeklyData, setWeeklyData] = useState({});
+  const [endDate, setEndDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() + 21); // Default to 3 weeks away
+    return d.toISOString().split('T')[0];
+  });
   const [dutyLeaves, setDutyLeaves] = useState({});
   const [studentInfo, setStudentInfo] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [lastSynced, setLastSynced] = useState(null);
+  const [tokenInput, setTokenInput] = useState("");
+  const [hasToken, setHasToken] = useState(true);
+
+  function clearToken() {
+    localStorage.removeItem("lpu_token");
+    setHasToken(false);
+    setDetailData([]);
+  }
 
   function updateDL(subjectCode, delta) {
     setDutyLeaves(prev => ({
@@ -134,14 +147,28 @@ export default function Home() {
     setLoading(true);
     try {
       const params = new URLSearchParams(window.location.search);
-      const token = params.get("token") || "";
+      let token = params.get("token");
 
+      if (token) {
+        localStorage.setItem("lpu_token", token);
+        window.history.replaceState({}, document.title, window.location.pathname);
+      } else {
+        token = localStorage.getItem("lpu_token");
+      }
+
+      if (!token) {
+        setHasToken(false);
+        setLoading(false);
+        return;
+      }
+      
+      setHasToken(true);
       const res = await fetch(`/api/attendance?token=${token}`);
       if (!res.ok) throw new Error(`API returned ${res.status}`);
 
-      const { detail, summary, remainingClasses } = await res.json();
+      const { detail, summary, weeklyClasses } = await res.json();
       setDetailData(detail);
-      setRemainingData(remainingClasses || {});
+      setWeeklyData(weeklyClasses || {});
       setStudentInfo(summary);
       setLastSynced(new Date());
     } catch (e) {
@@ -151,23 +178,50 @@ export default function Home() {
     }
   }
 
+  const remainingData = useMemo(() => {
+    const data = {};
+    const end = new Date(endDate);
+    const now = new Date();
+    
+    // Calculate exact difference in days
+    let daysDiff = (end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+    if (daysDiff < 0) daysDiff = 0;
+    
+    const weeksDiff = daysDiff / 7;
+
+    for (const [subject, count] of Object.entries(weeklyData)) {
+      data[subject] = Math.round(count * weeksDiff);
+    }
+    return data;
+  }, [weeklyData, endDate]);
+
   const dashboard = useMemo(() => {
     if (detailData.length === 0) return null;
     
     // Convert Absences to Presents based on Duty Leaves and Bonus
     const adjustedDetail = detailData.map(d => {
        const dlCount = dutyLeaves[d.subjectCode] || 0;
-       const bonusClasses = bonusActive ? (0.10 * d.held) : 0;
+       const remaining = remainingData[d.subjectCode] || 0;
+       
+       // Calculate the true final total of classes (Current + DLs + Future Remaining)
+       const projectedTotalHeld = d.held + dlCount + remaining;
+       
+       // The 10% bonus should be calculated based on the final end-of-semester total
+       const bonusClasses = bonusActive ? (0.10 * projectedTotalHeld) : 0;
+       
+       // Increase the delivered (held) classes by the amount of future DLs added
+       const newHeld = d.held + dlCount;
        
        // Calculate mathematically boosted attendance natively
        const baseAttended = d.attended + dlCount + bonusClasses;
        
-       // We cap newAttended at 'held' so attendance mathematically never exceeds 100%
-       const newAttended = Math.min(d.held, baseAttended);
+       // We cap newAttended at 'newHeld' so attendance mathematically never exceeds 100%
+       const newAttended = Math.min(newHeld, baseAttended);
        return {
           ...d,
+          held: newHeld,
           attended: newAttended,
-          percentage: d.held > 0 ? parseFloat(((newAttended / d.held) * 100).toFixed(1)) : 0
+          percentage: newHeld > 0 ? parseFloat(((newAttended / newHeld) * 100).toFixed(1)) : 0
        };
     });
     
@@ -186,6 +240,50 @@ export default function Home() {
       <div className={styles.centered}>
         <div className={styles.spinner} />
         <p>Fetching your attendance…</p>
+      </div>
+    );
+  }
+
+  if (!hasToken) {
+    return (
+      <div className={styles.centered} style={{gap: '24px', maxWidth: '500px', textAlign: 'center'}}>
+        <h2>Welcome to Attendance Predictor</h2>
+        <div style={{background: '#ebf8ff', border: '1px solid #bee3f8', padding: '24px', borderRadius: '8px', textAlign: 'left'}}>
+          <h3 style={{marginTop: 0, color: '#2b6cb0'}}>1-Click Extension Setup</h3>
+          <p style={{color: '#2d3748', fontSize: '15px'}}>Because LPU uses a secure login, you must install the tiny <b>LPU Predictor Companion</b> Chrome Extension to log in automatically.</p>
+          <ol style={{color: '#4a5568', paddingLeft: '20px', lineHeight: '1.6'}}>
+            <li>Open Chrome and go to <code>chrome://extensions</code></li>
+            <li>Turn on <strong>Developer mode</strong> (top right).</li>
+            <li>Click <strong>Load unpacked</strong> and select the <code>extension</code> folder located inside this project.</li>
+            <li>Go to <a href="https://ums.lpu.in" target="_blank" rel="noreferrer" style={{color: '#3182ce'}}>ums.lpu.in</a> and log in normally.</li>
+            <li>Click the new Extension icon in your toolbar to instantly launch your dashboard!</li>
+          </ol>
+        </div>
+        
+        {/* Hidden Fallback */}
+        <details style={{fontSize: '13px', color: '#718096', cursor: 'pointer', outline: 'none'}}>
+          <summary>Using a mobile device? Enter token manually.</summary>
+          <div style={{marginTop: '12px', display: 'flex', gap: '8px', justifyContent: 'center'}}>
+            <input 
+              type="text" 
+              value={tokenInput} 
+              onChange={e => setTokenInput(e.target.value)} 
+              placeholder="Paste session token here..."
+              style={{padding: '8px', width: '250px', borderRadius: '4px', border: '1px solid #cbd5e0'}}
+            />
+            <button 
+              onClick={() => {
+                 if(tokenInput) {
+                   localStorage.setItem("lpu_token", tokenInput);
+                   loadData();
+                 }
+              }}
+              style={{padding: '8px 16px', background: '#e2e8f0', color: '#1a202c', border: 'none', borderRadius: '4px', cursor: 'pointer'}}
+            >
+              Login
+            </button>
+          </div>
+        </details>
       </div>
     );
   }
@@ -215,6 +313,15 @@ export default function Home() {
           </p>
         </div>
         <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:'8px'}}>
+          <div style={{display:'flex', alignItems:'center', gap:'8px', fontSize:'13px'}}>
+            <span style={{color:'#4a5568', fontWeight:'600'}}>End of Semester:</span>
+            <input 
+              type="date" 
+              value={endDate} 
+              onChange={e => setEndDate(e.target.value)}
+              style={{padding:'4px 8px', borderRadius:'4px', border:'1px solid #cbd5e0', cursor:'pointer', fontFamily:'inherit'}}
+            />
+          </div>
           <span
             className={styles.liveBadge}
             style={{
@@ -226,22 +333,40 @@ export default function Home() {
           >
             {overall.detainRisk === "safe" ? "Safe" : "At Risk"}
           </span>
-          <button 
-             onClick={() => setBonusActive(!bonusActive)}
-             style={{ 
-               background: bonusActive ? "#38a169" : "#e2e8f0", 
-               color: bonusActive ? "white" : "#1a202c", 
-               border: "none", 
-               padding: "6px 12px", 
-               borderRadius: "6px", 
-               cursor: "pointer", 
-               fontWeight: "bold", 
-               fontSize: "12px",
-               transition: "all 0.2s"
-             }}
-          >
-             {bonusActive ? "✨ 10% Bonus Active" : "Apply 10% Bonus"}
-          </button>
+          <div style={{display:'flex', gap:'8px'}}>
+            <button 
+               onClick={() => setBonusActive(!bonusActive)}
+               style={{ 
+                 background: bonusActive ? "#38a169" : "#e2e8f0", 
+                 color: bonusActive ? "white" : "#1a202c", 
+                 border: "none", 
+                 padding: "6px 12px", 
+                 borderRadius: "6px", 
+                 cursor: "pointer", 
+                 fontWeight: "bold", 
+                 fontSize: "12px",
+                 transition: "all 0.2s"
+               }}
+            >
+               {bonusActive ? "✨ 10% Bonus" : "Apply 10% Bonus"}
+            </button>
+            <button 
+               onClick={clearToken}
+               style={{ 
+                 background: "#fc8181", 
+                 color: "white", 
+                 border: "none", 
+                 padding: "6px 12px", 
+                 borderRadius: "6px", 
+                 cursor: "pointer", 
+                 fontWeight: "bold", 
+                 fontSize: "12px",
+                 transition: "all 0.2s"
+               }}
+            >
+               Clear Token
+            </button>
+          </div>
         </div>
       </div>
 

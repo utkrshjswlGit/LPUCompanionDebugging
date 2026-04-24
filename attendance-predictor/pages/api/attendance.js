@@ -5,10 +5,10 @@
 // ── CONFIG ──────────────────────────────────────────────────────────────────
 // LPU UMS Endpoint Base
 const UNIVERSITY_BASE_URL =
-  process.env.UNIVERSITY_API_BASE || "https://ums.lpu.in/lpuums/StudentDashboard.aspx";
+  process.env.UNIVERSITY_API_BASE || "https://ums.lpu.in/lpuums";
 
 // ── HELPER ───────────────────────────────────────────────────────────────────
-async function fetchFromUniversity(endpoint, cookieToken) {
+async function fetchFromUniversity(endpoint, cookieToken, bodyObj = {}) {
   const url = `${UNIVERSITY_BASE_URL}/${endpoint}`;
 
   // LPU UMS uses ASP.NET which requires POST requests and generic JSON headers
@@ -18,7 +18,7 @@ async function fetchFromUniversity(endpoint, cookieToken) {
       "Content-Type": "application/json; charset=utf-8",
       "Cookie": cookieToken.includes("=") ? cookieToken : `ASP.NET_SessionId=${cookieToken}`, // Support raw cookies or just the token
     },
-    body: JSON.stringify({}), // WebMethods often require an empty body object
+    body: JSON.stringify(bodyObj), // WebMethods often require an empty body object
   });
 
   if (!res.ok) {
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
 
   try {
     // 1. Fetch the LPU HTML payload
-    const umsData = await fetchFromUniversity("StudentAttendanceSummary", token);
+    const umsData = await fetchFromUniversity("StudentDashboard.aspx/StudentAttendanceSummary", token);
     
     // Fallback to mock data during local development if token is totally dead
     if (process.env.NODE_ENV === "development" && !umsData) {
@@ -138,20 +138,24 @@ export default async function handler(req, res) {
       totalClassesAttended,
     };
 
-    // Derived strictly from user's custom timetable:
-    // (Week 1 = Wed, Thu, Fri) + 2 Full Weeks
-    const remainingClasses = {
-      "MEC136": 7,  // 1 (W1) + 6 (W2+W3)
-      "CSE121": 5,  // 1 (W1) + 4 (W2+W3)
-      "PEL130": 10, // 2 (W1) + 8 (W2+W3)
-      "PHY110": 7,  // 1 (W1) + 6 (W2+W3)
-      "CSE320": 8,  // 2 (W1) + 6 (W2+W3)
-      "INT306": 13, // 3 (W1) + 10 (W2+W3)
-      "MTH166": 11, // 3 (W1) + 8 (W2+W3)
-      "CSE101": 15  // 5 (W1) + 10 (W2+W3)
-    };
+    // Fetch the timetable to get weekly class counts dynamically
+    const weeklyClasses = {};
+    try {
+      // Pass TermId: "" to fetch the current active term's timetable
+      const timetableData = await fetchFromUniversity("frmMyCurrentTimeTable.aspx/GetTimeTable", token, { TermId: "" });
+      if (typeof timetableData === "string") {
+        const regex = /title='[^']*C:([A-Za-z0-9_]+)[^']*'\s*class='w-schedule__event-wrapper'/g;
+        let match;
+        while ((match = regex.exec(timetableData)) !== null) {
+          const subjectCode = match[1];
+          weeklyClasses[subjectCode] = (weeklyClasses[subjectCode] || 0) + 1;
+        }
+      }
+    } catch (e) {
+      console.error("Timetable fetch error:", e.message);
+    }
 
-    return res.status(200).json({ detail, summary, remainingClasses });
+    return res.status(200).json({ detail, summary, weeklyClasses });
   } catch (err) {
     console.error("Proxy error:", err.message);
 

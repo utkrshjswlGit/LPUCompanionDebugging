@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "LPU Predictor Login",
+  "version": "1.0",
+  "description": "1-Click login bridge for the LPU Attendance Predictor.",
+  "permissions": [
+    "cookies",
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "*://ums.lpu.in/*"
+  ],
+  "action": {
+    "default_title": "Login to Predictor"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
