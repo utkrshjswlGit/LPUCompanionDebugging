@@ -49,7 +49,7 @@ function StatCard({ label, value, sub, color }) {
 }
 
 function SubjectRow({ subject }) {
-  const { subjectName, prediction, remaining } = subject;
+  const { subjectName, prediction, remaining, dl, rawAttended, held } = subject;
   const color = RISK_COLOR[prediction.risk];
   return (
     <div className={styles.subjectRow} style={{ marginBottom: "16px" }}>
@@ -61,6 +61,14 @@ function SubjectRow({ subject }) {
       </div>
       <ProgressBar pct={prediction.currentPct} color={color} />
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(80px, 1fr))", gap: "12px", fontSize: "13px", marginTop: "12px", padding: "12px", background: "#f7fafc", borderRadius: "8px" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Att/Del</span>
+          <strong style={{ fontSize: "14px" }}>{rawAttended}/{held}</strong>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Duty Leave</span>
+          <strong style={{ fontSize: "14px", color: dl > 0 ? "#3182ce" : "inherit" }}>{dl || 0}</strong>
+        </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Left</span>
           <strong style={{ fontSize: "14px" }}>{remaining}</strong>
@@ -306,7 +314,7 @@ export default function Home() {
             <thead>
               <tr>
                 <th>Subject</th>
-                <th>Duty Leaves</th>
+                <th>Remaining DL's</th>
                 <th>Now</th>
                 <th>Forecast</th>
                 <th>Max Possible</th>

@@ -60,7 +60,7 @@ export default async function handler(req, res) {
 
   try {
     // 1. Fetch the LPU HTML payload
-    const umsData = await fetchFromUniversity("StudentAttendanceDetail", token);
+    const umsData = await fetchFromUniversity("StudentAttendanceSummary", token);
     
     // Fallback to mock data during local development if token is totally dead
     if (process.env.NODE_ENV === "development" && !umsData) {
@@ -68,88 +68,54 @@ export default async function handler(req, res) {
       return res.status(200).json(getMockData());
     }
 
-    let detailMap = {};
+    let detail = [];
 
-    // 2. Parse the LPU HTML string!
+    // 2. Parse the LPU HTML summary string!
     if (typeof umsData === "string") {
-      // The LPU backend sends a giant block of HTML. We split it by subject blocks.
-      const courses = umsData.split("Course code :");
+      // Find all table rows
+      const trMatches = umsData.split("<tr");
       
-      for (let i = 1; i < courses.length; i++) {
-        const block = courses[i];
+      for (let i = 1; i < trMatches.length; i++) {
+        const rowHtml = trMatches[i];
+        // Skip aggregate row
+        if (rowHtml.includes("Aggregate Attendance")) continue;
+
+        const tdMatches = rowHtml.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
         
-        // Grab the course code (e.g., INT306, PEL130)
-        const codeMatch = block.match(/^\s*([A-Za-z0-9_]+)/);
-        const subjectCode = codeMatch ? codeMatch[1].trim() : "UNKNOWN";
-        if (subjectCode === "UNKNOWN") continue;
-        
-        if (!detailMap[subjectCode]) {
-           detailMap[subjectCode] = {
-              subjectCode,
-              subjectName: subjectCode,
-              held: 0,
-              attended: 0,
-              uniqueClasses: new Set()
-           };
-        }
-        
-        // Find all table rows
-        const trMatches = block.match(/<tr[^>]*>([\s\S]*?)<\/tr>/gi) || [];
-        
-        // Loop over rows (skip the first row which is the <th> header)
-        for (let j = 1; j < trMatches.length; j++) {
-          const rowHtml = trMatches[j];
-          // Find all columns in this row
-          const tdMatches = rowHtml.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
+        if (tdMatches.length >= 6) {
+          // Strip tags to get clean values
+          const subjectRaw = tdMatches[0].replace(/<[^>]*>?/gm, '').trim();
           
-          if (tdMatches.length >= 4) {
-            // Strip tags to get clean values
-            const dateStr = tdMatches[0].replace(/<[^>]*>?/gm, '').trim();
-            const timeStr = tdMatches[1].replace(/<[^>]*>?/gm, '').trim();
-            const typeStr = tdMatches[2].replace(/<[^>]*>?/gm, '').trim();
-            const attLetter = tdMatches[3].replace(/<[^>]*>?/gm, '').trim().toUpperCase();
-            
-            // Check if Duty leave is hidden elsewhere in the row!
-            if (rowHtml.toUpperCase().includes("DUTY") || rowHtml.toUpperCase().includes("LEAVE")) {
-               console.log("---- FOUND DUTY LEAVE ROW ----");
-               console.log(rowHtml);
-               console.log("------------------------------");
-            }
-            
-            // LPU injects UI duplicate tables. Create a unique footprint to ignore exact clones.
-            const classFootprint = `${dateStr}-${timeStr}-${typeStr}`;
-            
-            if (!detailMap[subjectCode].uniqueClasses.has(classFootprint)) {
-                detailMap[subjectCode].uniqueClasses.add(classFootprint);
-                
-                if (attLetter === "P") {
-                  detailMap[subjectCode].attended += 1;
-                  detailMap[subjectCode].held += 1;
-                } else if (attLetter.includes("D") || attLetter.includes("OD") || attLetter.includes("DL")) {
-                  // University edge case: Duty leaves are extraordinarily weighted at 1.5 classes 
-                  detailMap[subjectCode].attended += 1.5;
-                  detailMap[subjectCode].held += 1.5; 
-                } else if (attLetter === "A") {
-                  detailMap[subjectCode].held += 1;
-                }
-            }
-          }
+          // Grab the course code and name (e.g., INT306:DATABASE MANAGEMENT SYSTEMS)
+          const codeMatch = subjectRaw.match(/^([A-Za-z0-9_]+):(.*)/);
+          if (!codeMatch) continue;
+          
+          const subjectCode = codeMatch[1].trim();
+          const subjectName = codeMatch[2].trim() || subjectCode;
+          
+          const dlStr = tdMatches[2].replace(/<[^>]*>?/gm, '').trim();
+          const heldStr = tdMatches[3].replace(/<[^>]*>?/gm, '').trim();
+          const attendedStr = tdMatches[4].replace(/<[^>]*>?/gm, '').trim();
+
+          const dl = parseInt(dlStr, 10) || 0;
+          const held = parseInt(heldStr, 10) || 0;
+          const rawAttended = parseInt(attendedStr, 10) || 0;
+          
+          // Official university math: Attended + DLs
+          const attended = rawAttended + dl;
+          
+          detail.push({
+            subjectCode,
+            subjectName,
+            dl,
+            rawAttended,
+            held,
+            attended,
+            percentage: held === 0 ? 0 : parseFloat(((attended / held) * 100).toFixed(1))
+          });
         }
       }
     }
-    
-    // Transform processed Map back into the expected Detail array
-    const detail = Object.values(detailMap).map(sub => {
-       const held = sub.held;
-       const attended = sub.attended;
-       return {
-          subjectCode: sub.subjectCode,
-          subjectName: sub.subjectName,
-          held,
-          attended,
-          percentage: held === 0 ? 0 : parseFloat(((attended / held) * 100).toFixed(1))
-       };
-    });
 
     console.log("-----------------------------------------");
     console.log("DIAGNOSTIC - EXACT ATTENDANCE MATRICES:");
