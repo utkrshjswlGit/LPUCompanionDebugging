@@ -11,41 +11,31 @@ export default async function handler(req, res) {
     });
     const html = await loginRes.text();
     
-    // Extract the obfuscated session cookie (LPU renamed it to look like a Google Analytics cookie)
     const setCookieStr = loginRes.headers.get('set-cookie') || '';
-    // The set-cookie string looks like "_ga_B0Z6G6GCD8=p0chabhabvppljaoqrxl3ghs; path=/; HttpOnly; SameSite=Strict"
-    // We want the entire key=value pair before the first semicolon
     const sessionCookie = setCookieStr.split(';')[0];
 
-    // Helper to extract hidden input values by id or name
     const extractInput = (name) => {
-      // Look for name="..." value="..."
       let regex = new RegExp(`name="${name}"(?:[^>]*?)value="([^"]*)"`);
       let m = html.match(regex);
       if (m) return m[1];
       
-      // Look for id="..." value="..."
       regex = new RegExp(`id="${name}"(?:[^>]*?)value="([^"]*)"`);
       m = html.match(regex);
       if (m) return m[1];
 
-      // Sometimes value comes before name
       regex = new RegExp(`value="([^"]*)"(?:[^>]*?)name="${name}"`);
       m = html.match(regex);
       return m ? m[1] : '';
     };
 
-    // Extract dynamic password field name
     const pwdRegex = /name="(TxtpwdAutoId_[^"]+)"/;
     const pwdMatch = html.match(pwdRegex);
     const pwdFieldName = pwdMatch ? pwdMatch[1] : 'TxtpwdAutoId_8767';
 
-    // Extract dynamic login button name
     const btnRegex = /name="(iBtnLogins[^"]+)"/;
     const btnMatch = html.match(btnRegex);
     const btnFieldName = btnMatch ? btnMatch[1] : 'iBtnLogins150203125';
 
-    // Extract DropDownList1 selected value
     const ddlRegex = /<select[^>]+name="DropDownList1"[^>]*>[\s\S]*?<option[^>]+selected="selected"[^>]*value="([^"]+)"/i;
     const ddlMatch = html.match(ddlRegex);
     const ddlValue = ddlMatch ? ddlMatch[1] : '1';
@@ -65,7 +55,6 @@ export default async function handler(req, res) {
       ddlValue: ddlValue,
     };
 
-    // Extract captcha image URL
     const imgRegex = /src="(\/LpuUms\/BotDetectCaptcha\.ashx\?get=image[^"]+)"/;
     const imgMatch = html.match(imgRegex);
     let captchaBase64 = '';

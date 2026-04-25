@@ -5,7 +5,6 @@ export default async function handler(req, res) {
   
   const { username, password, captcha, sessionId, stateParams } = req.body;
 
-  // BotDetect Client-Side Proof-of-Work to format Captcha case
   function a1(str) { return crypto.createHash('sha1').update(str).digest('hex'); }
   let SP = parseInt(stateParams.BDC_SP_c_loginnew_examplecaptcha, 10);
   let VCID = stateParams.BDC_VCID_c_loginnew_examplecaptcha;
@@ -60,16 +59,14 @@ export default async function handler(req, res) {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       },
       body: payload.toString(),
-      redirect: 'manual' // We want to catch the 302 Redirect to prove login was successful
+      redirect: 'manual'
     });
 
     const setCookieStr = loginRes.headers.get('set-cookie') || '';
     
-    // A successful login in ASP.NET WebForms usually results in a 302 Redirect to the dashboard
     if (loginRes.status === 302 || loginRes.status === 301) {
       let finalSessionId = sessionId;
       if (setCookieStr) {
-        // Just grab the first cookie set on redirect if any
         finalSessionId = setCookieStr.split(';')[0];
       }
 
@@ -79,9 +76,9 @@ export default async function handler(req, res) {
       const alertMatch = html.match(/DisplayAlert\('([^']+)'\)/i);
       
       let errorMessage = 'Login failed. The LPU server rejected the request.';
-      if (alertMatch) {
-         errorMessage = alertMatch[1]; // e.g. "Invalid User ID or Password"
-      } else if (html.includes('Invalid Captcha')) {
+    if (alertMatch) {
+      errorMessage = alertMatch[1];
+    } else if (html.includes('Invalid Captcha')) {
          errorMessage = 'Invalid CAPTCHA code.';
       } else if (loginRes.status === 500) {
          errorMessage = 'LPU Server Error (500). Please try again later.';

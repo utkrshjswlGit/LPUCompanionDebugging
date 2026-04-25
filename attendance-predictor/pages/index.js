@@ -1,12 +1,7 @@
-// pages/index.js
-// Step 4: Dashboard UI
-// Reads ?token= from URL (passed by the mobile app WebView) and fetches data.
-
 import { useEffect, useState, useMemo } from "react";
 import { buildDashboard } from "../lib/predictor";
 import styles from "../styles/Home.module.css";
 
-// ── Risk colour mapping ────────────────────────────────────────────────────
 const RISK_COLOR = {
   critical: "#e53e3e",
   high: "#dd6b20",
@@ -21,7 +16,6 @@ const RISK_LABEL = {
   safe: "Safe",
 };
 
-// ── Sub-components ─────────────────────────────────────────────────────────
 
 function ProgressBar({ pct, color }) {
   const safeColor =
@@ -123,7 +117,6 @@ function RecommendationItem({ rec }) {
   );
 }
 
-// ── Main Page ──────────────────────────────────────────────────────────────
 
 export default function Home() {
   const [bonusActive, setBonusActive] = useState(false);
@@ -261,9 +254,6 @@ export default function Home() {
 
   useEffect(() => {
     loadData();
-    // Auto-refresh every 5 minutes
-    const interval = setInterval(loadData, 5 * 60 * 1000);
-    return () => clearInterval(interval);
   }, []);
 
   const fetchLoginState = async () => {
@@ -387,7 +377,6 @@ export default function Home() {
           )}
         </div>
         
-        {/* Hidden Fallback */}
         <details style={{fontSize: '13px', color: '#718096', cursor: 'pointer', outline: 'none', marginTop: '16px'}}>
           <summary>Developer / Token Entry</summary>
           <div style={{marginTop: '12px', display: 'flex', gap: '8px', justifyContent: 'center'}}>
@@ -430,7 +419,6 @@ export default function Home() {
 
   return (
     <div className={styles.page}>
-      {/* ── Header ── */}
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>Attendance Predictor</h1>
@@ -497,7 +485,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Overall % ── */}
       <div className={styles.card}>
         <div className={styles.cardLabel}>Overall attendance</div>
         <div className={styles.bigPct} style={{ color: RISK_COLOR[overall.risk] }}>
@@ -516,7 +503,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Stat cards ── */}
       <div className={styles.statGrid}>
         <StatCard
           label="Classes needed (75%)"
@@ -549,7 +535,6 @@ export default function Home() {
         />
       </div>
 
-      {/* ── Subject breakdown ── */}
       <div className={styles.card}>
         <div className={styles.cardLabel}>Subject breakdown</div>
         <div className={styles.subjectList}>
@@ -622,7 +607,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Recommendations ── */}
       <div className={styles.card}>
         <div className={styles.cardLabel}>Recommendations</div>
         <div className={styles.recList}>
@@ -632,7 +616,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* ── Footer ── */}
       <div className={styles.footer}>
         Last synced:{" "}
         {lastSynced

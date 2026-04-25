@@ -1,24 +1,16 @@
-// pages/api/attendance.js
-// Step 2: Proxy API route configured for LPU UMS (https://ums.lpu.in)
-// Forwards the student's session token as a cookie to the university server.
-
-// ── CONFIG ──────────────────────────────────────────────────────────────────
-// LPU UMS Endpoint Base
 const UNIVERSITY_BASE_URL =
   process.env.UNIVERSITY_API_BASE || "https://ums.lpu.in/lpuums";
 
-// ── HELPER ───────────────────────────────────────────────────────────────────
 async function fetchFromUniversity(endpoint, cookieToken, bodyObj = {}) {
   const url = `${UNIVERSITY_BASE_URL}/${endpoint}`;
 
-  // LPU UMS uses ASP.NET which requires POST requests and generic JSON headers
   const res = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json; charset=utf-8",
-      "Cookie": cookieToken.includes("=") ? cookieToken : `ASP.NET_SessionId=${cookieToken}`, // Support raw cookies or just the token
+      "Cookie": cookieToken.includes("=") ? cookieToken : `ASP.NET_SessionId=${cookieToken}`,
     },
-    body: JSON.stringify(bodyObj), // WebMethods often require an empty body object
+    body: JSON.stringify(bodyObj),
   });
 
   if (!res.ok) {
@@ -28,28 +20,23 @@ async function fetchFromUniversity(endpoint, cookieToken, bodyObj = {}) {
 
   const rawJson = await res.json();
   
-  // ASP.NET WebMethods usually wrap the response in a "d" object
   let data = rawJson.d;
   
-  // Sometimes it's stringified JSON inside "d", so we parse it if needed
   if (typeof data === "string") {
     try {
       data = JSON.parse(data);
     } catch (e) {
-      // Not JSON, ignore
     }
   }
   
   return data;
 }
 
-// ── HANDLER ──────────────────────────────────────────────────────────────────
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  // Webview will pass the token in the query or header
   const token =
     req.query.token ||
     (req.headers.authorization || "").replace("Bearer ", "");
@@ -59,7 +46,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // 1. Fetch the LPU HTML payload
     const umsData = await fetchFromUniversity("StudentDashboard.aspx/StudentAttendanceSummary", token);
     
     if (!umsData) {
@@ -68,23 +54,18 @@ export default async function handler(req, res) {
 
     let detail = [];
 
-    // 2. Parse the LPU HTML summary string!
     if (typeof umsData === "string") {
-      // Find all table rows
       const trMatches = umsData.split("<tr");
       
       for (let i = 1; i < trMatches.length; i++) {
         const rowHtml = trMatches[i];
-        // Skip aggregate row
         if (rowHtml.includes("Aggregate Attendance")) continue;
 
         const tdMatches = rowHtml.match(/<td[^>]*>([\s\S]*?)<\/td>/gi) || [];
         
         if (tdMatches.length >= 6) {
-          // Strip tags to get clean values
           const subjectRaw = tdMatches[0].replace(/<[^>]*>?/gm, '').trim();
           
-          // Grab the course code and name (e.g., INT306:DATABASE MANAGEMENT SYSTEMS)
           const codeMatch = subjectRaw.match(/^([A-Za-z0-9_]+):(.*)/);
           if (!codeMatch) continue;
           
@@ -99,7 +80,6 @@ export default async function handler(req, res) {
           const held = parseInt(heldStr, 10) || 0;
           const rawAttended = parseInt(attendedStr, 10) || 0;
           
-          // Official university math: Attended + DLs
           const attended = rawAttended + dl;
           
           detail.push({
@@ -115,14 +95,10 @@ export default async function handler(req, res) {
       }
     }
 
-    console.log("-----------------------------------------");
-    console.log("DIAGNOSTIC - EXACT ATTENDANCE MATRICES:");
     detail.forEach(d => {
       console.log(`${d.subjectCode}: Attended: ${d.attended}, Held: ${d.held} -> ${d.percentage}%`);
     });
-    console.log("-----------------------------------------");
 
-    // Calculate dynamic summary
     const totalClassesHeld = detail.reduce((acc, d) => acc + d.held, 0);
     const totalClassesAttended = detail.reduce((acc, d) => acc + d.attended, 0);
     const overallAttendance = totalClassesHeld === 0 ? 0 : Math.round((totalClassesAttended / totalClassesHeld) * 100);
@@ -136,13 +112,10 @@ export default async function handler(req, res) {
       totalClassesAttended,
     };
 
-    // Fetch the timetable to get weekly class counts dynamically
     const weeklyClasses = {};
     try {
-      // Pass TermId: "" to fetch the current active term's timetable
       const timetableData = await fetchFromUniversity("frmMyCurrentTimeTable.aspx/GetTimeTable", token, { TermId: "" });
       if (typeof timetableData === "string") {
-        // Extract all event wrapper blocks
         const blocks = timetableData.match(/title=['"][^>]+?['"]\s*class=['"]w-schedule__event-wrapper['"]/gi) || [];
         detail.forEach(d => {
            let count = 0;
