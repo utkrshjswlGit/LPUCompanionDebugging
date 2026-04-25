@@ -144,12 +144,17 @@ export default async function handler(req, res) {
       // Pass TermId: "" to fetch the current active term's timetable
       const timetableData = await fetchFromUniversity("frmMyCurrentTimeTable.aspx/GetTimeTable", token, { TermId: "" });
       if (typeof timetableData === "string") {
-        const regex = /title='[^']*C:([A-Za-z0-9_]+)[^']*'\s*class='w-schedule__event-wrapper'/g;
-        let match;
-        while ((match = regex.exec(timetableData)) !== null) {
-          const subjectCode = match[1];
-          weeklyClasses[subjectCode] = (weeklyClasses[subjectCode] || 0) + 1;
-        }
+        // Extract all event wrapper blocks
+        const blocks = timetableData.match(/title=['"][^>]+?['"]\s*class=['"]w-schedule__event-wrapper['"]/gi) || [];
+        detail.forEach(d => {
+           let count = 0;
+           for (const block of blocks) {
+             if (block.includes(d.subjectCode)) {
+               count++;
+             }
+           }
+           weeklyClasses[d.subjectCode] = count;
+        });
       }
     } catch (e) {
       console.error("Timetable fetch error:", e.message);

@@ -1,0 +1,1 @@
+const fs = require('fs'); async function test() { const r = await fetch('https://ums.lpu.in/lpuums/'); const h = await r.text(); const form = h.match(/<form[^>]*>([\s\S]*?)<\/form>/i); if(form) { fs.writeFileSync('form.html', form[1]); console.log('Wrote to form.html'); } } test();

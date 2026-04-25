@@ -49,7 +49,7 @@ function StatCard({ label, value, sub, color }) {
 }
 
 function SubjectRow({ subject }) {
-  const { subjectName, prediction, remaining, dl, rawAttended, held } = subject;
+  const { subjectCode, subjectName, prediction, remaining, dl, rawAttended, held } = subject;
   const color = RISK_COLOR[prediction.risk];
   return (
     <div className={styles.subjectRow} style={{ marginBottom: "16px" }}>
@@ -83,7 +83,7 @@ function SubjectRow({ subject }) {
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Need 75%</span>
-          <strong style={{ color: prediction.classesNeeded > 0 ? "#e53e3e" : "inherit", fontSize: "14px" }}>{prediction.classesNeeded}</strong>
+          <strong style={{ color: prediction.classesNeeded === "Not possible" ? "#a0aec0" : (prediction.classesNeeded > 0 ? "#e53e3e" : "inherit"), fontSize: "14px" }}>{prediction.classesNeeded}</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Need 90%</span>
@@ -117,20 +117,24 @@ export default function Home() {
   const [bonusActive, setBonusActive] = useState(false);
   const [detailData, setDetailData] = useState([]);
   const [weeklyData, setWeeklyData] = useState({});
-  const [endDate, setEndDate] = useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 21); // Default to 3 weeks away
-    return d.toISOString().split('T')[0];
-  });
+  const [endDate, setEndDate] = useState("2026-05-13");
   const [dutyLeaves, setDutyLeaves] = useState({});
   const [studentInfo, setStudentInfo] = useState(null);
   const [error, setError] = useState(null);
+
+  // Native Login States
+  const [loginState, setLoginState] = useState(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [captcha, setCaptcha] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
   const [loading, setLoading] = useState(true);
   const [lastSynced, setLastSynced] = useState(null);
   const [tokenInput, setTokenInput] = useState("");
   const [hasToken, setHasToken] = useState(true);
 
-  function clearToken() {
+  function signOut() {
     localStorage.removeItem("lpu_token");
     setHasToken(false);
     setDetailData([]);
@@ -192,8 +196,16 @@ export default function Home() {
     for (const [subject, count] of Object.entries(weeklyData)) {
       data[subject] = Math.round(count * weeksDiff);
     }
+    
+    // Ensure all subjects in detailData are present (in case timetable missed them)
+    for (const d of detailData) {
+      if (data[d.subjectCode] === undefined) {
+        data[d.subjectCode] = 0;
+      }
+    }
+    
     return data;
-  }, [weeklyData, endDate]);
+  }, [weeklyData, endDate, detailData]);
 
   const dashboard = useMemo(() => {
     if (detailData.length === 0) return null;
@@ -235,6 +247,22 @@ export default function Home() {
     return () => clearInterval(interval);
   }, []);
 
+  const fetchLoginState = async () => {
+    try {
+      const res = await fetch('/api/auth/start');
+      const data = await res.json();
+      setLoginState(data);
+    } catch (e) {
+      setLoginError("Failed to connect to LPU. Server may be down.");
+    }
+  };
+
+  useEffect(() => {
+    if (!hasToken) {
+      fetchLoginState();
+    }
+  }, [hasToken]);
+
   if (loading) {
     return (
       <div className={styles.centered}>
@@ -244,25 +272,105 @@ export default function Home() {
     );
   }
 
+  const handleNativeLogin = async (e) => {
+    e.preventDefault();
+    setLoginLoading(true);
+    setLoginError("");
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username, password, captcha,
+          sessionId: loginState?.sessionId,
+          stateParams: loginState?.stateParams
+        })
+      });
+      const data = await res.json();
+      if (data.success) {
+        localStorage.setItem("lpu_token", data.token);
+        loadData();
+      } else {
+        setLoginError(data.error || "Login failed.");
+        fetchLoginState(); // Refresh captcha on failure
+        setCaptcha("");
+        setPassword("");
+      }
+    } catch (err) {
+      setLoginError("Network error. Try again.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
   if (!hasToken) {
     return (
-      <div className={styles.centered} style={{gap: '24px', maxWidth: '500px', textAlign: 'center'}}>
-        <h2>Welcome to Attendance Predictor</h2>
-        <div style={{background: '#ebf8ff', border: '1px solid #bee3f8', padding: '24px', borderRadius: '8px', textAlign: 'left'}}>
-          <h3 style={{marginTop: 0, color: '#2b6cb0'}}>1-Click Extension Setup</h3>
-          <p style={{color: '#2d3748', fontSize: '15px'}}>Because LPU uses a secure login, you must install the tiny <b>LPU Predictor Companion</b> Chrome Extension to log in automatically.</p>
-          <ol style={{color: '#4a5568', paddingLeft: '20px', lineHeight: '1.6'}}>
-            <li>Open Chrome and go to <code>chrome://extensions</code></li>
-            <li>Turn on <strong>Developer mode</strong> (top right).</li>
-            <li>Click <strong>Load unpacked</strong> and select the <code>extension</code> folder located inside this project.</li>
-            <li>Go to <a href="https://ums.lpu.in" target="_blank" rel="noreferrer" style={{color: '#3182ce'}}>ums.lpu.in</a> and log in normally.</li>
-            <li>Click the new Extension icon in your toolbar to instantly launch your dashboard!</li>
-          </ol>
+      <div className={styles.centered} style={{gap: '24px', maxWidth: '400px', textAlign: 'center'}}>
+        <h2>Attendance Predictor</h2>
+        <div style={{background: 'white', padding: '32px', borderRadius: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', width: '100%'}}>
+          <h3 style={{marginTop: 0, marginBottom: '24px', color: '#2d3748'}}>Sign In to UMS</h3>
+          
+          {loginError && <div style={{background: '#fed7d7', color: '#c53030', padding: '12px', borderRadius: '6px', marginBottom: '16px', fontSize: '14px'}}>{loginError}</div>}
+          
+          {!loginState ? (
+            <div style={{color: '#718096'}}>Connecting securely to LPU...</div>
+          ) : (
+            <form onSubmit={handleNativeLogin} style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+              <input 
+                type="text" 
+                placeholder="Registration Number" 
+                value={username} 
+                onChange={e => setUsername(e.target.value)}
+                required
+                style={{padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '15px'}}
+              />
+              <input 
+                type="password" 
+                placeholder="Password" 
+                value={password} 
+                onChange={e => setPassword(e.target.value)}
+                required
+                style={{padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '15px'}}
+              />
+              
+              {loginState.captchaBase64 && (
+                <div style={{display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center'}}>
+                  <img src={loginState.captchaBase64} alt="CAPTCHA" style={{border: '1px solid #cbd5e0', borderRadius: '4px', width: '200px'}} />
+                  <input 
+                    type="text" 
+                    placeholder="Enter CAPTCHA" 
+                    value={captcha} 
+                    onChange={e => setCaptcha(e.target.value)}
+                    required
+                    style={{padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '15px', width: '100%', textAlign: 'center'}}
+                  />
+                </div>
+              )}
+              
+              <button 
+                type="submit" 
+                disabled={loginLoading}
+                style={{
+                  padding: '14px', 
+                  background: loginLoading ? '#a0aec0' : '#3182ce', 
+                  color: 'white', 
+                  border: 'none', 
+                  borderRadius: '6px', 
+                  fontWeight: 'bold', 
+                  fontSize: '16px',
+                  cursor: loginLoading ? 'not-allowed' : 'pointer',
+                  marginTop: '8px'
+                }}
+              >
+                {loginLoading ? 'Authenticating...' : 'Login'}
+              </button>
+            </form>
+          )}
         </div>
         
         {/* Hidden Fallback */}
-        <details style={{fontSize: '13px', color: '#718096', cursor: 'pointer', outline: 'none'}}>
-          <summary>Using a mobile device? Enter token manually.</summary>
+        <details style={{fontSize: '13px', color: '#718096', cursor: 'pointer', outline: 'none', marginTop: '16px'}}>
+          <summary>Developer / Token Entry</summary>
           <div style={{marginTop: '12px', display: 'flex', gap: '8px', justifyContent: 'center'}}>
             <input 
               type="text" 
@@ -280,7 +388,7 @@ export default function Home() {
               }}
               style={{padding: '8px 16px', background: '#e2e8f0', color: '#1a202c', border: 'none', borderRadius: '4px', cursor: 'pointer'}}
             >
-              Login
+              Set Token
             </button>
           </div>
         </details>
@@ -351,7 +459,7 @@ export default function Home() {
                {bonusActive ? "✨ 10% Bonus" : "Apply 10% Bonus"}
             </button>
             <button 
-               onClick={clearToken}
+               onClick={signOut}
                style={{ 
                  background: "#fc8181", 
                  color: "white", 
@@ -364,7 +472,7 @@ export default function Home() {
                  transition: "all 0.2s"
                }}
             >
-               Clear Token
+               Sign Out
             </button>
           </div>
         </div>
@@ -395,7 +503,7 @@ export default function Home() {
           label="Classes needed (75%)"
           value={overall.classesNeeded}
           sub="to meet threshold"
-          color={overall.classesNeeded > 0 ? RISK_COLOR["high"] : RISK_COLOR["safe"]}
+          color={overall.classesNeeded === "Not possible" ? "#a0aec0" : (overall.classesNeeded > 0 ? RISK_COLOR["high"] : RISK_COLOR["safe"])}
         />
         <StatCard
           label="Max bunkable"
@@ -474,7 +582,7 @@ export default function Home() {
                   <td>{s.prediction.forecastPct}%</td>
                   <td style={{ color: "#805ad5", fontWeight: "600" }}>{s.prediction.maxPossiblePct}%</td>
                   <td>{s.remaining}</td>
-                  <td>{s.prediction.classesNeeded}</td>
+                  <td style={{ color: s.prediction.classesNeeded === "Not possible" ? "#a0aec0" : "inherit" }}>{s.prediction.classesNeeded}</td>
                   <td style={{ color: s.prediction.classesNeeded90 === "Not possible" ? "#a0aec0" : "inherit" }}>{s.prediction.classesNeeded90}</td>
                   <td>{s.prediction.maxBunkable}</td>
                   <td>

@@ -21,7 +21,8 @@ export function predictSubject(held, attended, remaining) {
   // Solve: (attended + x) / totalClasses >= 0.75
   // => x >= 0.75 * totalClasses - attended
   const classesNeededRaw = MIN_THRESHOLD / 100 * totalClasses - attended;
-  const classesNeeded = Math.max(0, Math.ceil(classesNeededRaw));
+  const classesNeededBase = Math.max(0, Math.ceil(classesNeededRaw));
+  const classesNeeded = classesNeededBase > remaining ? "Not possible" : classesNeededBase;
 
   // ── How many classes to reach 90% for full marks?
   const classesNeeded90Raw = (90 / 100) * totalClasses - attended;
@@ -61,7 +62,7 @@ export function predictSubject(held, attended, remaining) {
 
   // ── Consecutive classes needed to recover (attend all remaining back-to-back)
   // This is the same as classesNeeded but capped at remaining
-  const consecutiveNeeded = Math.min(classesNeeded, remaining);
+  const consecutiveNeeded = Math.min(classesNeededBase, remaining);
 
   return {
     currentPct: parseFloat(currentPct.toFixed(1)),
@@ -72,7 +73,7 @@ export function predictSubject(held, attended, remaining) {
     maxBunkable,
     consecutiveNeeded,
     risk,
-    canRecover: classesNeeded <= remaining,
+    canRecover: classesNeededBase <= remaining,
   };
 }
 
