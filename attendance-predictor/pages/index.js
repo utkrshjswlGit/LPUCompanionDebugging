@@ -53,41 +53,53 @@ function SubjectRow({ subject }) {
   const color = RISK_COLOR[prediction.risk];
   return (
     <div className={styles.subjectRow} style={{ marginBottom: "16px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-        <div className={styles.subjectName} style={{ fontWeight: "600" }}>{subjectName}</div>
-        <div className={styles.subjectPct} style={{ color, fontWeight: "bold" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "6px", marginBottom: "12px" }}>
+        <div style={{
+          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+          color: "white",
+          padding: "4px 14px",
+          borderRadius: "20px",
+          fontSize: "12px",
+          fontWeight: "bold",
+          letterSpacing: "1px",
+          boxShadow: "0 4px 6px rgba(118, 75, 162, 0.25)"
+        }}>
+          {subjectCode}
+        </div>
+        <div className={styles.subjectName} style={{ fontWeight: "700", fontSize: "16px", color: "#2d3748" }}>{subjectName}</div>
+        <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "22px", marginTop: "2px" }}>
           {prediction.currentPct}%
         </div>
       </div>
-      <ProgressBar pct={prediction.currentPct} color={color} />
+
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(80px, 1fr))", gap: "12px", fontSize: "13px", marginTop: "12px", padding: "12px", background: "#f7fafc", borderRadius: "8px" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Att/Del</span>
+          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Attended/Delivered</span>
           <strong style={{ fontSize: "14px" }}>{rawAttended}/{held}</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Duty Leave</span>
-          <strong style={{ fontSize: "14px", color: dl > 0 ? "#3182ce" : "inherit" }}>{dl || 0}</strong>
+          <strong style={{ fontSize: "14px", color: dl > 0 ? "#3182ce" : "inherit" }}>{dl || 0} applied</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Left</span>
-          <strong style={{ fontSize: "14px" }}>{remaining}</strong>
+          <strong style={{ fontSize: "14px" }}>{remaining} classes</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Max Cap</span>
+          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Max Cap (if attended all remaining)</span>
           <strong style={{ color: "#805ad5", fontSize: "14px" }}>{prediction.maxPossiblePct}%</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Can Bunk</span>
-          <strong style={{ color: prediction.maxBunkable > 0 ? "#38a169" : "inherit", fontSize: "14px" }}>{prediction.maxBunkable}</strong>
+          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Can Bunk (for maintaining 75%)</span>
+          <strong style={{ color: prediction.maxBunkable > 0 ? "#38a169" : "inherit", fontSize: "14px" }}>{prediction.maxBunkable} classes</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Need 75%</span>
-          <strong style={{ color: prediction.classesNeeded === "Not possible" ? "#a0aec0" : (prediction.classesNeeded > 0 ? "#e53e3e" : "inherit"), fontSize: "14px" }}>{prediction.classesNeeded}</strong>
+          <strong style={{ color: prediction.classesNeeded === "Not possible" ? "#a0aec0" : (prediction.classesNeeded > 0 ? "#e53e3e" : "inherit"), fontSize: "14px" }}>{prediction.classesNeeded === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded} classes`}</strong>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
           <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Need 90%</span>
-          <strong style={{ color: prediction.classesNeeded90 === "Not possible" ? "#a0aec0" : "#3182ce", fontSize: "14px" }}>{prediction.classesNeeded90}</strong>
+          <strong style={{ color: prediction.classesNeeded90 === "Not possible" ? "#a0aec0" : "#3182ce", fontSize: "14px" }}>{prediction.classesNeeded90 === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded90} classes`}</strong>
         </div>
       </div>
     </div>
