@@ -46,7 +46,7 @@ function SubjectRow({ subject }) {
   const { subjectCode, subjectName, prediction, remaining, dl, rawAttended, held } = subject;
   const color = RISK_COLOR[prediction.risk];
   return (
-    <div className={styles.subjectRow} style={{ marginBottom: "16px" }}>
+    <div className={styles.subjectRow} style={{ marginBottom: "24px", paddingBottom: "24px", borderBottom: "1px solid #e2e8f0" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "10px", marginBottom: "20px", paddingBottom: "15px", borderBottom: "1px solid #edf2f7" }}>
         <div style={{
           background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
