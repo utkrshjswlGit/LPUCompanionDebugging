@@ -369,32 +369,37 @@ export default function Home() {
               </button>
             </form>
           )}
-        </div>
-        
-        <details style={{fontSize: '13px', color: '#718096', cursor: 'pointer', outline: 'none', marginTop: '16px'}}>
-          <summary>Developer / Token Entry</summary>
-          <div style={{marginTop: '12px', display: 'flex', gap: '8px', justifyContent: 'center'}}>
-            <input 
-              type="text" 
-              value={tokenInput} 
-              onChange={e => setTokenInput(e.target.value)} 
-              placeholder="Paste session token here..."
-              style={{padding: '8px', width: '250px', borderRadius: '4px', border: '1px solid #cbd5e0'}}
-            />
-            <button 
-              onClick={() => {
-                 if(tokenInput) {
-                   localStorage.setItem("lpu_token", tokenInput);
-                   loadData();
-                 }
-              }}
-              style={{padding: '8px 16px', background: '#e2e8f0', color: '#1a202c', border: 'none', borderRadius: '4px', cursor: 'pointer'}}
-            >
-              Set Token
-            </button>
+
+          <details style={{fontSize: '12px', color: '#4a5568', cursor: 'pointer', outline: 'none', marginTop: '16px'}}>
+            <summary style={{fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', background: '#edf2f7', padding: '6px 14px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '8px', listStyle: 'none'}}>
+              Developer <span style={{fontSize: '12px'}}>▾</span>
+            </summary>
+            <div style={{marginTop: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px', textAlign: 'center', cursor: 'default'}}>
+              <div style={{fontWeight: 'bold', color: '#2d3748', fontSize: '14px', marginBottom: '2px'}}>Utkarsh Jaiswal</div>
+              <div style={{fontSize: '11px', color: '#718096', marginBottom: '8px'}}>utkrshjswl@gmail.com</div>
+              <a 
+                href="https://www.instagram.com/utkrshjswl/" 
+                target="_blank" 
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex', 
+                  alignItems: 'center', 
+                  gap: '5px', 
+                  color: '#E1306C', 
+                  textDecoration: 'none', 
+                  fontWeight: '600',
+                  fontSize: '12px'
+                }}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                </svg>
+                utkrshjswl
+              </a>
+            </div>
+            </details>
           </div>
-        </details>
-      </div>
+        </div>
     );
   }
 
