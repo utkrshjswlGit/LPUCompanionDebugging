@@ -181,6 +181,9 @@ export default function Home() {
       setWeeklyData(weeklyClasses || {});
       setStudentInfo(summary);
       setLastSynced(new Date());
+
+      console.log("Raw Basic Info from LPU:", summary.rawBasicInfo);
+
     } catch (e) {
       setError(e.message);
     } finally {
@@ -248,6 +251,9 @@ export default function Home() {
 
   useEffect(() => {
     loadData();
+    // Auto-refresh every 5 minutes
+    const interval = setInterval(loadData, 5 * 60 * 1000);
+    return () => clearInterval(interval);
   }, []);
 
   const fetchLoginState = async () => {
@@ -421,10 +427,13 @@ export default function Home() {
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>Attendance Predictor</h1>
-          <p className={styles.subtitle}>
-            {studentInfo?.studentName} · Sem {studentInfo?.semester} ·{" "}
-            {studentInfo?.regNo}
-          </p>
+          <div className={styles.subtitle} style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', fontSize: '14px' }}>
+            <span style={{ fontWeight: '600', color: '#2d3748' }}>{studentInfo?.studentName}</span>
+            <span style={{ color: '#cbd5e0', fontWeight: '300' }}>|</span>
+            <span style={{ color: '#4a5568' }}>{studentInfo?.program}</span>
+            <span style={{ color: '#cbd5e0', fontWeight: '300' }}>|</span>
+            <span style={{ color: '#718096', fontFamily: 'monospace', letterSpacing: '0.5px' }}>{studentInfo?.regNo}</span>
+          </div>
         </div>
         <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:'8px'}}>
           <div style={{display:'flex', alignItems:'center', gap:'8px', fontSize:'13px'}}>
