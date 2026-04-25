@@ -47,54 +47,48 @@ function SubjectRow({ subject }) {
   const color = RISK_COLOR[prediction.risk];
   return (
     <div className={styles.subjectRow} style={{ marginBottom: "16px" }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "6px", marginBottom: "12px" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "10px", marginBottom: "20px", paddingBottom: "15px", borderBottom: "1px solid #edf2f7" }}>
         <div style={{
           background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
           color: "white",
-          padding: "4px 14px",
+          padding: "4px 16px",
           borderRadius: "20px",
-          fontSize: "12px",
+          fontSize: "11px",
           fontWeight: "bold",
-          letterSpacing: "1px",
-          boxShadow: "0 4px 6px rgba(118, 75, 162, 0.25)"
+          letterSpacing: "0.5px",
+          boxShadow: "0 4px 6px rgba(118, 75, 162, 0.2)"
         }}>
           {subjectCode}
         </div>
-        <div className={styles.subjectName} style={{ fontWeight: "700", fontSize: "16px", color: "#2d3748" }}>{subjectName}</div>
-        <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "22px", marginTop: "2px" }}>
+        <div className={styles.subjectName} style={{ fontWeight: "700", fontSize: "16px", color: "#1a202c", margin: "4px 0" }}>{subjectName}</div>
+        <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "36px" }}>
           {prediction.currentPct}%
         </div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(80px, 1fr))", gap: "12px", fontSize: "13px", marginTop: "12px", padding: "12px", background: "#f7fafc", borderRadius: "8px" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Attended/Delivered</span>
-          <strong style={{ fontSize: "14px" }}>{rawAttended}/{held}</strong>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Duty Leave</span>
-          <strong style={{ fontSize: "14px", color: dl > 0 ? "#3182ce" : "inherit" }}>{dl || 0} applied</strong>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Left</span>
-          <strong style={{ fontSize: "14px" }}>{remaining} classes</strong>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Max Cap (if attended all remaining)</span>
-          <strong style={{ color: "#805ad5", fontSize: "14px" }}>{prediction.maxPossiblePct}%</strong>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Can Bunk (for maintaining 75%)</span>
-          <strong style={{ color: prediction.maxBunkable > 0 ? "#38a169" : "inherit", fontSize: "14px" }}>{prediction.maxBunkable} classes</strong>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Need 75%</span>
-          <strong style={{ color: prediction.classesNeeded === "Not possible" ? "#a0aec0" : (prediction.classesNeeded > 0 ? "#e53e3e" : "inherit"), fontSize: "14px" }}>{prediction.classesNeeded === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded} classes`}</strong>
-        </div>
-        <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-          <span style={{ color: "#718096", fontSize: "11px", textTransform: "uppercase", letterSpacing: "0.05em", fontWeight: "600" }}>Need 90%</span>
-          <strong style={{ color: prediction.classesNeeded90 === "Not possible" ? "#a0aec0" : "#3182ce", fontSize: "14px" }}>{prediction.classesNeeded90 === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded90} classes`}</strong>
-        </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+        {[
+          { label: "Attended / Delivered", value: `${rawAttended} / ${held}` },
+          { label: "Duty Leave Applied", value: `${dl || 0} classes`, color: dl > 0 ? "#3182ce" : null },
+          { label: "Classes Left in Semester", value: `${remaining} classes` },
+          { label: "Max Possible Attendance", value: `${prediction.maxPossiblePct}%`, color: "#805ad5" },
+          { label: "Can Bunk (to stay >75%)", value: `${prediction.maxBunkable} classes`, color: prediction.maxBunkable > 0 ? "#38a169" : null },
+          { label: "Requirement for 75%", value: prediction.classesNeeded === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded} classes`, color: prediction.classesNeeded > 0 ? "#e53e3e" : null },
+          { label: "Requirement for 90%", value: prediction.classesNeeded90 === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded90} classes`, color: "#3182ce" }
+        ].map((item, idx) => (
+          <div key={idx} style={{ 
+            display: "flex", 
+            justifyContent: "space-between", 
+            alignItems: "center", 
+            padding: "12px 14px", 
+            background: "#f8fafc", 
+            borderRadius: "10px",
+            border: "1px solid #f1f5f9"
+          }}>
+            <span style={{ color: "#64748b", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>{item.label}</span>
+            <strong style={{ fontSize: "13px", color: item.color || "#1e293b", textAlign: "right", marginLeft: "10px" }}>{item.value}</strong>
+          </div>
+        ))}
       </div>
     </div>
   );
