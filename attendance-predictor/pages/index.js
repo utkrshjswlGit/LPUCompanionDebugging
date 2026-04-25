@@ -168,6 +168,13 @@ export default function Home() {
       
       setHasToken(true);
       const res = await fetch(`/api/attendance?token=${token}`);
+      if (res.status === 401) {
+        // Token is invalid or expired
+        localStorage.removeItem("lpu_token");
+        setHasToken(false);
+        setLoading(false);
+        return;
+      }
       if (!res.ok) throw new Error(`API returned ${res.status}`);
 
       const { detail, summary, weeklyClasses } = await res.json();

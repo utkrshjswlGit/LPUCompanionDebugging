@@ -62,10 +62,8 @@ export default async function handler(req, res) {
     // 1. Fetch the LPU HTML payload
     const umsData = await fetchFromUniversity("StudentDashboard.aspx/StudentAttendanceSummary", token);
     
-    // Fallback to mock data during local development if token is totally dead
-    if (process.env.NODE_ENV === "development" && !umsData) {
-      console.log("Using mock data because fetching returned nothing.");
-      return res.status(200).json(getMockData());
+    if (!umsData) {
+      return res.status(401).json({ error: "Session expired or invalid token" });
     }
 
     let detail = [];
@@ -164,44 +162,7 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error("Proxy error:", err.message);
 
-    if (process.env.NODE_ENV === "development") {
-      return res.status(200).json(getMockData());
-    }
-
     return res.status(502).json({ error: err.message });
   }
 }
 
-// ── MOCK DATA (dev only) ──────────────────────────────────────────────────────
-function getMockData() {
-  return {
-    summary: {
-      studentName: "Rahul Sharma",
-      regNo: "12305678",
-      semester: 5,
-      overallAttendance: 74,
-      totalClassesHeld: 120,
-      totalClassesAttended: 89,
-    },
-    detail: [
-      {
-        subjectCode: "CSE301",
-        subjectName: "Data Structures",
-        held: 30,
-        attended: 26,
-        percentage: 87,
-      },
-      {
-        subjectCode: "CSE302",
-        subjectName: "Computer Networks",
-        held: 28,
-        attended: 21,
-        percentage: 75,
-      },
-    ],
-    remainingClasses: {
-      CSE301: 10,
-      CSE302: 12,
-    },
-  };
-}
