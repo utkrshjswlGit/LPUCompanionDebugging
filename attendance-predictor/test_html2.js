@@ -1,1 +1,0 @@
-const fs = require('fs'); fs.writeFileSync('html2.html', fs.readFileSync('test_full_login.js', 'utf8').replace('console.log(\'Error:\', errorMsg ? errorMsg[1] : \'No error found\');', 'fs.writeFileSync(\'html2.html\', html2);'));
