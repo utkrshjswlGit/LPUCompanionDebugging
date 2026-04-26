@@ -314,44 +314,61 @@ export default function Home() {
 
   if (!hasToken) {
     return (
-      <div className={styles.centered} style={{gap: '24px', maxWidth: '400px', textAlign: 'center'}}>
-        <h2>Attendance Predictor</h2>
-        <div style={{background: 'white', padding: '32px', borderRadius: '12px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', width: '100%'}}>
-          <h3 style={{marginTop: 0, marginBottom: '24px', color: '#2d3748'}}>Sign In to UMS</h3>
+      <div className={styles.loginContainer}>
+        <div className={styles.loginHeader}>
+          <h1 className={styles.loginTitle}>Attendance Predictor</h1>
+          <p className={styles.loginSubtitle}>
+            Smartly track and predict your LPU attendance. Know exactly how many classes you can bunk or need to attend.
+          </p>
+        </div>
+
+        <div className={styles.loginCard}>
+          <h3 style={{ marginTop: 0, marginBottom: '20px', color: '#2d3748', fontSize: '1.2rem' }}>Sign In to UMS</h3>
           
-          {loginError && <div style={{background: '#fed7d7', color: '#c53030', padding: '12px', borderRadius: '6px', marginBottom: '16px', fontSize: '14px'}}>{loginError}</div>}
+          {loginError && (
+            <div style={{ background: '#fed7d7', color: '#c53030', padding: '10px', borderRadius: '6px', marginBottom: '16px', fontSize: '13px', fontWeight: '500' }}>
+              ⚠ {loginError}
+            </div>
+          )}
           
           {!loginState ? (
-            <div style={{color: '#718096'}}>Connecting securely to LPU...</div>
+            <div style={{ color: '#718096', padding: '20px 0' }}>
+              <div className={styles.spinner} style={{ margin: '0 auto 10px auto' }} />
+              Connecting securely to LPU...
+            </div>
           ) : (
-            <form onSubmit={handleNativeLogin} style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
-              <input 
-                type="text" 
-                placeholder="Registration Number" 
-                value={username} 
-                onChange={e => setUsername(e.target.value)}
-                required
-                style={{padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '15px'}}
-              />
-              <input 
-                type="password" 
-                placeholder="Password" 
-                value={password} 
-                onChange={e => setPassword(e.target.value)}
-                required
-                style={{padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '15px'}}
-              />
+            <form onSubmit={handleNativeLogin} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div className={styles.inputField}>
+                <input 
+                  type="text" 
+                  placeholder="Registration Number" 
+                  value={username} 
+                  onChange={e => setUsername(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '15px', outline: 'none' }}
+                />
+              </div>
+              <div className={styles.inputField}>
+                <input 
+                  type="password" 
+                  placeholder="Password" 
+                  value={password} 
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '15px', outline: 'none' }}
+                />
+              </div>
               
               {loginState.captchaBase64 && (
-                <div style={{display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center'}}>
-                  <img src={loginState.captchaBase64} alt="CAPTCHA" style={{border: '1px solid #cbd5e0', borderRadius: '4px', width: '200px'}} />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
+                  <img src={loginState.captchaBase64} alt="CAPTCHA" style={{ border: '1px solid #cbd5e0', borderRadius: '4px', width: '160px' }} />
                   <input 
                     type="text" 
                     placeholder="Enter CAPTCHA" 
                     value={captcha} 
                     onChange={e => setCaptcha(e.target.value)}
                     required
-                    style={{padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '15px', width: '100%', textAlign: 'center'}}
+                    style={{ padding: '10px', borderRadius: '8px', border: '1px solid #e2e8f0', fontSize: '15px', width: '100%', textAlign: 'center', outline: 'none' }}
                   />
                 </div>
               )}
@@ -359,53 +376,38 @@ export default function Home() {
               <button 
                 type="submit" 
                 disabled={loginLoading}
-                style={{
-                  padding: '14px', 
-                  background: loginLoading ? '#a0aec0' : '#3182ce', 
-                  color: 'white', 
-                  border: 'none', 
-                  borderRadius: '6px', 
-                  fontWeight: 'bold', 
-                  fontSize: '16px',
-                  cursor: loginLoading ? 'not-allowed' : 'pointer',
-                  marginTop: '8px'
-                }}
+                className={styles.loginSubmitBtn}
               >
-                {loginLoading ? 'Authenticating...' : 'Login'}
+                {loginLoading ? 'Authenticating...' : 'Login to UMS'}
               </button>
             </form>
           )}
 
-          <details style={{fontSize: '12px', color: '#4a5568', cursor: 'pointer', outline: 'none', marginTop: '16px'}}>
-            <summary style={{fontWeight: '800', textTransform: 'uppercase', letterSpacing: '1px', background: '#edf2f7', padding: '6px 14px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '8px', listStyle: 'none'}}>
-              Developer <span style={{fontSize: '12px'}}>▾</span>
-            </summary>
-            <div style={{marginTop: '12px', padding: '12px', background: '#f8fafc', borderRadius: '8px', textAlign: 'center', cursor: 'default'}}>
-              <div style={{fontWeight: 'bold', color: '#2d3748', fontSize: '14px', marginBottom: '2px'}}>Utkarsh Jaiswal</div>
-              <div style={{fontSize: '11px', color: '#718096', marginBottom: '8px'}}>utkrshjswl@gmail.com</div>
+          <div className={styles.infoSection}>
+            <div className={styles.infoItem}>📊 Live UMS Sync</div>
+            <div className={styles.infoItem}>🔮 Bunk Predictor</div>
+            <div className={styles.infoItem}>🏖️ DL Management</div>
+          </div>
+
+          <details className={styles.loginDevDetails}>
+            <summary>Developed by Utkarsh Jaiswal <span className={styles.arrow}>▾</span></summary>
+            <div className={styles.devContent}>
+              <p className={styles.devEmail}>utkrshjswl@gmail.com</p>
               <a 
                 href="https://www.instagram.com/utkrshjswl/" 
                 target="_blank" 
                 rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex', 
-                  alignItems: 'center', 
-                  gap: '5px', 
-                  color: '#E1306C', 
-                  textDecoration: 'none', 
-                  fontWeight: '600',
-                  fontSize: '12px'
-                }}
+                className={styles.instaLink}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{ verticalAlign: 'middle', marginRight: '4px' }}>
                   <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
                 </svg>
-                utkrshjswl
+                @utkrshjswl
               </a>
             </div>
-            </details>
-          </div>
+          </details>
         </div>
+      </div>
     );
   }
 

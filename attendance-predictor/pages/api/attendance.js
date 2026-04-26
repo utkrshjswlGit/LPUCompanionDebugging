@@ -155,13 +155,13 @@ export default async function handler(req, res) {
       if (typeof timetableData === "string") {
         const blocks = timetableData.match(/title=['"][^>]+?['"]\s*class=['"]w-schedule__event-wrapper['"]/gi) || [];
         detail.forEach(d => {
-           let count = 0;
-           for (const block of blocks) {
-             if (block.includes(d.subjectCode)) {
-               count++;
-             }
-           }
-           weeklyClasses[d.subjectCode] = count;
+          let count = 0;
+          for (const block of blocks) {
+            if (block.includes(d.subjectCode)) {
+              count++;
+            }
+          }
+          weeklyClasses[d.subjectCode] = count;
         });
       }
     } catch (e) {
@@ -171,7 +171,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ detail, summary, weeklyClasses });
   } catch (err) {
     console.error("Proxy error:", err.message);
-
     return res.status(502).json({ error: err.message });
   }
 }
