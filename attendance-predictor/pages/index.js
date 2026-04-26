@@ -627,14 +627,17 @@ export default function Home() {
       </div>
 
       <div className={styles.footer}>
-        Last synced:{" "}
-        {lastSynced
-          ? lastSynced.toLocaleTimeString()
-          : "never"}{" "}
-        · Auto-refreshes every 5 min ·{" "}
-        <button className={styles.refreshLink} onClick={loadData}>
-          Refresh now
-        </button>
+        <div>© 2026 Utkarsh Jaiswal. All rights reserved.</div>
+        <div style={{ marginTop: '8px' }}>
+          Last synced:{" "}
+          {lastSynced
+            ? lastSynced.toLocaleTimeString()
+            : "never"}{" "}
+          · Auto-refreshes every 5 min ·{" "}
+          <button className={styles.refreshLink} onClick={loadData}>
+            Refresh now
+          </button>
+        </div>
       </div>
     </div>
   );
