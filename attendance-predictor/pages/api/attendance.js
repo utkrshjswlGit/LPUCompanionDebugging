@@ -150,25 +150,59 @@ export default async function handler(req, res) {
     };
 
     const weeklyClasses = {};
+    const dailySchedule = {};
     try {
-      const timetableData = await fetchFromUniversity("frmMyCurrentTimeTable.aspx/GetTimeTable", token, { TermId: "" });
-      if (typeof timetableData === "string") {
-        const blocks = timetableData.match(/title=['"][^>]+?['"]\s*class=['"]w-schedule__event-wrapper['"]/gi) || [];
+      const msPerWeek = 7 * 24 * 60 * 60 * 1000;
+      let timetableHtml = null;
+
+      for (let weeksBack = 0; weeksBack <= 5; weeksBack++) {
+        const d = new Date(Date.now() - weeksBack * msPerWeek);
+        const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        const raw = await fetchFromUniversity("frmMyCurrentTimeTable.aspx/GetTimeTable", token, { TermId: "", date: dateStr });
+        if (typeof raw === "string" && raw.includes("w-schedule__event-wrapper")) {
+          timetableHtml = raw;
+          break;
+        }
+      }
+
+      if (timetableHtml) {
+        const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+
         detail.forEach(d => {
-          let count = 0;
-          for (const block of blocks) {
-            if (block.includes(d.subjectCode)) {
-              count++;
+          dailySchedule[d.subjectCode] = { mon:0, tue:0, wed:0, thu:0, fri:0, sat:0, sun:0 };
+        });
+
+        for (const dayKey of DAY_KEYS) {
+          const sectionRegex = new RegExp(`<section[^>]+id=['"]w-schedule-${dayKey}['"][^>]*>([\\s\\S]*?)</section>`, "i");
+          const sectionMatch = timetableHtml.match(sectionRegex);
+          if (!sectionMatch) continue;
+          const sectionHtml = sectionMatch[1];
+
+          const parts = sectionHtml.split("w-schedule__event-wrapper");
+          for (let i = 1; i < parts.length; i++) {
+            const titlePart = parts[i - 1].slice(-200); 
+            const innerContent = parts[i].slice(0, 600);
+
+            if (/Makeup\s*Class/i.test(innerContent) || /Makeup\s*Class/i.test(titlePart)) continue;
+
+            for (const d of detail) {
+              if (titlePart.includes(d.subjectCode)) {
+                dailySchedule[d.subjectCode][dayKey]++;
+                break;
+              }
             }
           }
-          weeklyClasses[d.subjectCode] = count;
+        }
+
+        detail.forEach(d => {
+          weeklyClasses[d.subjectCode] = Object.values(dailySchedule[d.subjectCode]).reduce((a, b) => a + b, 0);
         });
       }
     } catch (e) {
       console.error("Timetable fetch error:", e.message);
     }
 
-    return res.status(200).json({ detail, summary, weeklyClasses });
+    return res.status(200).json({ detail, summary, weeklyClasses, dailySchedule });
   } catch (err) {
     console.error("Proxy error:", err.message);
     return res.status(502).json({ error: err.message });

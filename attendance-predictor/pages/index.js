@@ -116,6 +116,7 @@ export default function Home() {
   const [bonusActive, setBonusActive] = useState(false);
   const [detailData, setDetailData] = useState([]);
   const [weeklyData, setWeeklyData] = useState({});
+  const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-05-13");
   const [dutyLeaves, setDutyLeaves] = useState({});
   const [studentInfo, setStudentInfo] = useState(null);
@@ -176,9 +177,10 @@ export default function Home() {
       }
       if (!res.ok) throw new Error(`API returned ${res.status}`);
 
-      const { detail, summary, weeklyClasses } = await res.json();
+      const { detail, summary, weeklyClasses, dailySchedule: ds } = await res.json();
       setDetailData(detail);
       setWeeklyData(weeklyClasses || {});
+      setDailySchedule(ds || {});
       setStudentInfo(summary);
       setLastSynced(new Date());
 
@@ -193,28 +195,41 @@ export default function Home() {
 
   const remainingData = useMemo(() => {
     const data = {};
-    const end = new Date(endDate);
-    const now = new Date();
-    
-    // Calculate exact difference in days
-    let daysDiff = (end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
-    if (daysDiff < 0) daysDiff = 0;
-    
-    const weeksDiff = daysDiff / 7;
+    const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
-    for (const [subject, count] of Object.entries(weeklyData)) {
-      data[subject] = Math.round(count * weeksDiff);
-    }
-    
-    // Ensure all subjects in detailData are present (in case timetable missed them)
-    for (const d of detailData) {
-      if (data[d.subjectCode] === undefined) {
-        data[d.subjectCode] = 0;
+    if (Object.keys(dailySchedule).length > 0) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(endDate);
+      end.setHours(23, 59, 59, 999);
+
+      for (const code of Object.keys(dailySchedule)) {
+        data[code] = 0;
+      }
+
+      for (let d = new Date(today); d <= end; d.setDate(d.getDate() + 1)) {
+        const dayKey = JS_DAY_TO_KEY[d.getDay()];
+        for (const [code, schedule] of Object.entries(dailySchedule)) {
+          data[code] = (data[code] || 0) + (schedule[dayKey] || 0);
+        }
+      }
+    } else {
+      const end = new Date(endDate);
+      const now = new Date();
+      let daysDiff = (end.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
+      if (daysDiff < 0) daysDiff = 0;
+      const weeksDiff = daysDiff / 7;
+      for (const [subject, count] of Object.entries(weeklyData)) {
+        data[subject] = Math.round(count * weeksDiff);
       }
     }
-    
+
+    for (const d of detailData) {
+      if (data[d.subjectCode] === undefined) data[d.subjectCode] = 0;
+    }
+
     return data;
-  }, [weeklyData, endDate, detailData]);
+  }, [dailySchedule, weeklyData, endDate, detailData]);
 
   const dashboard = useMemo(() => {
     if (detailData.length === 0) return null;
