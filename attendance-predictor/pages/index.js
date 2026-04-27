@@ -399,9 +399,9 @@ export default function Home() {
           )}
 
           <div className={styles.infoSection}>
-            <div className={styles.infoItem}>📊 Live UMS Sync</div>
-            <div className={styles.infoItem}>🔮 Bunk Predictor</div>
-            <div className={styles.infoItem}>🏖️ DL Management</div>
+            <div className={styles.infoItem}>Live UMS Sync</div>
+            <div className={styles.infoItem}>Bunk Predictor</div>
+            <div className={styles.infoItem}>DL Management</div>
           </div>
 
           <details className={styles.loginDevDetails}>
