@@ -198,8 +198,14 @@ export default function Home() {
     const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
     if (Object.keys(dailySchedule).length > 0) {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
+      const now = new Date();
+      const startDate = new Date(now);
+      startDate.setHours(0, 0, 0, 0);
+
+      if (now.getHours() >= 17) {
+        startDate.setDate(startDate.getDate() + 1);
+      }
+
       const end = new Date(endDate);
       end.setHours(23, 59, 59, 999);
 
@@ -207,7 +213,7 @@ export default function Home() {
         data[code] = 0;
       }
 
-      for (let d = new Date(today); d <= end; d.setDate(d.getDate() + 1)) {
+      for (let d = new Date(startDate); d <= end; d.setDate(d.getDate() + 1)) {
         const dayKey = JS_DAY_TO_KEY[d.getDay()];
         for (const [code, schedule] of Object.entries(dailySchedule)) {
           data[code] = (data[code] || 0) + (schedule[dayKey] || 0);

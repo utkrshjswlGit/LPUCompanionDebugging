@@ -197,6 +197,13 @@ export default async function handler(req, res) {
         detail.forEach(d => {
           weeklyClasses[d.subjectCode] = Object.values(dailySchedule[d.subjectCode]).reduce((a, b) => a + b, 0);
         });
+
+        // Show what was found per day per subject in terminal
+        for (const dayKey of ["mon","tue","wed","thu","fri","sat","sun"]) {
+          const daySummary = detail.map(d => `${d.subjectCode}:${dailySchedule[d.subjectCode]?.[dayKey]??0}`).join(", ");
+          console.log(`[Day ${dayKey}]: ${daySummary}`);
+        }
+        console.log("Weekly totals:", weeklyClasses);
       }
     } catch (e) {
       console.error("Timetable fetch error:", e.message);
