@@ -411,10 +411,10 @@ export default function Home() {
           </div>
 
           <div className={styles.privacyNote}>
-            <strong>Privacy & Security:</strong> We do not store your Registration Number or Password. 
-            Credentials are only used to fetch a secure session token via an encrypted proxy and are discarded immediately. 
-            This project is <a href="https://github.com/utkrshjswlGit/AttendancePredictor" target="_blank" rel="noopener noreferrer" style={{ color: '#3182ce', textDecoration: 'underline' }}>open source</a> and you can verify the code yourself. 
-            Use of this tool is at your own risk.
+            <strong>Privacy & Security:</strong> We do not store your credentials. This is an independent 
+            <a href="https://github.com/utkrshjswlGit/AttendancePredictor" target="_blank" rel="noopener noreferrer" style={{ color: '#3182ce', textDecoration: 'underline', marginLeft: '4px', marginRight: '4px' }}>open-source</a> 
+            project designed for student convenience and is not officially affiliated with LPU. 
+            Please cross-check with the official UMS portal for final academic records.
           </div>
 
           <details className={styles.loginDevDetails}>
