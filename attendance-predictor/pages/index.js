@@ -410,6 +410,13 @@ export default function Home() {
             <div className={styles.infoItem}>DL Management</div>
           </div>
 
+          <div className={styles.privacyNote}>
+            <strong>Privacy & Security:</strong> We do not store your Registration Number or Password. 
+            Credentials are only used to fetch a secure session token via an encrypted proxy and are discarded immediately. 
+            This project is <a href="https://github.com/utkrshjswlGit/AttendancePredictor" target="_blank" rel="noopener noreferrer" style={{ color: '#3182ce', textDecoration: 'underline' }}>open source</a> and you can verify the code yourself. 
+            Use of this tool is at your own risk.
+          </div>
+
           <details className={styles.loginDevDetails}>
             <summary>Developed by Utkarsh Jaiswal <span className={styles.arrow}>▾</span></summary>
             <div className={styles.devContent}>

@@ -410,3 +410,15 @@
     flex-wrap: wrap;
   }
 }
+
+.privacyNote {
+  margin-top: 20px;
+  font-size: 11px;
+  color: #718096;
+  line-height: 1.5;
+  text-align: left;
+  background: #f8fafc;
+  padding: 12px;
+  border-radius: 8px;
+  border-left: 3px solid #cbd5e0;
+}
