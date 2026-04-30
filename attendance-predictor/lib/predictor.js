@@ -14,7 +14,7 @@ export function predictSubject(held, attended, remaining) {
 
   const maxBunkableRaw =
     attended + remaining - (MIN_THRESHOLD / 100) * totalClasses;
-  const maxBunkable = Math.max(0, Math.floor(maxBunkableRaw));
+  const maxBunkable = Math.min(remaining, Math.max(0, Math.floor(maxBunkableRaw)));
 
   const currentRate = held === 0 ? 0 : attended / held;
   const projectedAttended = attended + Math.round(currentRate * remaining);
