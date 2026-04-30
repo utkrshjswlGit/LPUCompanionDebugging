@@ -172,6 +172,8 @@ export default async function handler(req, res) {
           dailySchedule[d.subjectCode] = { mon:0, tue:0, wed:0, thu:0, fri:0, sat:0, sun:0 };
         });
 
+        const sortedDetail = [...detail].sort((a, b) => b.subjectCode.length - a.subjectCode.length);
+
         for (const dayKey of DAY_KEYS) {
           const sectionRegex = new RegExp(`<section[^>]+id=['"]w-schedule-${dayKey}['"][^>]*>([\\s\\S]*?)</section>`, "i");
           const sectionMatch = timetableHtml.match(sectionRegex);
@@ -180,16 +182,24 @@ export default async function handler(req, res) {
 
           const parts = sectionHtml.split("w-schedule__event-wrapper");
           for (let i = 1; i < parts.length; i++) {
-            const titlePart = parts[i - 1].slice(-200); 
+            const titlePart = parts[i - 1].slice(-400); 
             const innerContent = parts[i].slice(0, 600);
 
             if (/Makeup\s*Class/i.test(innerContent) || /Makeup\s*Class/i.test(titlePart)) continue;
 
-            for (const d of detail) {
-              if (titlePart.includes(d.subjectCode)) {
-                dailySchedule[d.subjectCode][dayKey]++;
-                break;
+            let bestMatch = null;
+            let lastIndex = -1;
+
+            for (const d of sortedDetail) {
+              const idx = titlePart.lastIndexOf(d.subjectCode);
+              if (idx > lastIndex) {
+                lastIndex = idx;
+                bestMatch = d.subjectCode;
               }
+            }
+
+            if (bestMatch) {
+              dailySchedule[bestMatch][dayKey]++;
             }
           }
         }
