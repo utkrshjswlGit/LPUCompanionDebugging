@@ -464,6 +464,24 @@ export default function Home() {
             <span style={{ color: '#cbd5e0', fontWeight: '300' }}>|</span>
             <span style={{ color: '#718096', fontFamily: 'monospace', letterSpacing: '0.5px' }}>{studentInfo?.regNo}</span>
           </div>
+          <div style={{ 
+            marginTop: '10px', 
+            fontSize: '11px', 
+            background: '#ebf8ff', 
+            color: '#2b6cb0', 
+            padding: '4px 10px', 
+            borderRadius: '20px', 
+            display: 'inline-flex', 
+            alignItems: 'center', 
+            gap: '5px',
+            fontWeight: '600',
+            border: '1px solid #bee3f8'
+          }}>
+            <span style={{ fontSize: '14px' }}>📅</span>
+            {new Date().getHours() >= 17 
+              ? "Predictions starting from tomorrow (Today's schedule finished)" 
+              : "Predictions including today's remaining classes"}
+          </div>
         </div>
         <div style={{display:'flex', flexDirection:'column', alignItems:'flex-end', gap:'8px'}}>
           <div style={{display:'flex', alignItems:'center', gap:'8px', fontSize:'13px'}}>
