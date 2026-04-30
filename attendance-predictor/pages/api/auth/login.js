@@ -42,7 +42,7 @@ export default async function handler(req, res) {
   payload.append('DropDownList1', stateParams.ddlValue);
   payload.append('txtU', username);
   payload.append(stateParams.dynamicPwdName, password);
-  payload.append('CaptchaCodeTextBox', finalCaptcha);
+  payload.append(stateParams.captchaInputName || 'CaptchaCodeTextBox', finalCaptcha);
   payload.append('BDC_VCID_c_loginnew_examplecaptcha', stateParams.BDC_VCID_c_loginnew_examplecaptcha);
   payload.append('BDC_BackWorkaround_c_loginnew_examplecaptcha', stateParams.BDC_BackWorkaround_c_loginnew_examplecaptcha);
   payload.append('BDC_Hs_c_loginnew_examplecaptcha', stateParams.BDC_Hs_c_loginnew_examplecaptcha);

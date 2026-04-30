@@ -11,8 +11,8 @@ export default async function handler(req, res) {
     });
     const html = await loginRes.text();
     
-    const setCookieStr = loginRes.headers.get('set-cookie') || '';
-    const sessionCookie = setCookieStr.split(';')[0];
+    const setCookies = loginRes.headers.getSetCookie ? loginRes.headers.getSetCookie() : [loginRes.headers.get('set-cookie')].filter(Boolean);
+    const sessionCookie = setCookies.map(c => c.split(';')[0]).join('; ');
 
     const extractInput = (name) => {
       let regex = new RegExp(`name="${name}"(?:[^>]*?)value="([^"]*)"`);
@@ -40,6 +40,10 @@ export default async function handler(req, res) {
     const ddlMatch = html.match(ddlRegex);
     const ddlValue = ddlMatch ? ddlMatch[1] : '1';
 
+    const captchaInputRegex = /name="(CaptchaCodeTextBox[^"]*)"/;
+    const captchaInputMatch = html.match(captchaInputRegex);
+    const captchaInputName = captchaInputMatch ? captchaInputMatch[1] : 'CaptchaCodeTextBox';
+
     const stateParams = {
       __VIEWSTATE: extractInput('__VIEWSTATE'),
       __VIEWSTATEGENERATOR: extractInput('__VIEWSTATEGENERATOR'),
@@ -52,6 +56,7 @@ export default async function handler(req, res) {
       BDC_SP_c_loginnew_examplecaptcha: extractInput('BDC_SP_c_loginnew_examplecaptcha'),
       dynamicPwdName: pwdFieldName,
       dynamicBtnName: btnFieldName,
+      captchaInputName: captchaInputName,
       ddlValue: ddlValue,
     };
 
