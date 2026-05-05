@@ -322,6 +322,20 @@ export default function Home() {
           <p className={styles.loginSubtitle}>
             Smartly track and predict your LPU attendance. Know exactly how many classes you can bunk or need to attend.
           </p>
+          <div style={{ 
+            marginTop: '16px', 
+            padding: '8px 12px', 
+            background: 'linear-gradient(135deg, #f6f8ff 0%, #f1f4ff 100%)',
+            borderRadius: '8px',
+            borderLeft: '4px solid #3182ce',
+            fontStyle: 'italic',
+            color: '#4a5568',
+            fontSize: '13px',
+            fontWeight: '500',
+            boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
+          }}>
+            "Attendance will figure itself out. our vibe won’t. Let’s bunk"
+          </div>
         </div>
 
         <div className={styles.loginCard}>
@@ -459,9 +473,13 @@ export default function Home() {
             border: '1px solid #bee3f8'
           }}>
             <span style={{ fontSize: '14px' }}>📅</span>
-            {new Date().getHours() >= 17
-              ? "All classes are over for today. See you tomorrow 😊"
-              : "Till 5 PM: Predictions including today's remaining classes."}
+            {(() => {
+              const now = new Date();
+              if (now.getDay() === 0 || now.getDay() === 6) return "What's up!?";
+              return now.getHours() >= 17
+                ? "All classes are over for today. See you tomorrow 😊"
+                : "Prediction includes todays class";
+            })()}
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '8px' }}>

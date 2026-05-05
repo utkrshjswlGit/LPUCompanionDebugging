@@ -28,11 +28,11 @@ export default async function handler(req, res) {
       return m ? m[1] : '';
     };
 
-    const pwdRegex = /name="(TxtpwdAutoId_[^"]+)"/;
+    const pwdRegex = /<input[^>]+type="password"[^>]+name="([^"]+)"/i;
     const pwdMatch = html.match(pwdRegex);
     const pwdFieldName = pwdMatch ? pwdMatch[1] : 'TxtpwdAutoId_8767';
 
-    const btnRegex = /name="(iBtnLogins[^"]+)"/;
+    const btnRegex = /<input[^>]+type="submit"[^>]+name="([^"]+)"[^>]+value="Login"/i;
     const btnMatch = html.match(btnRegex);
     const btnFieldName = btnMatch ? btnMatch[1] : 'iBtnLogins150203125';
 

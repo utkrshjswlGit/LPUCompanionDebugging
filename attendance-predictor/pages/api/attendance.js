@@ -9,6 +9,10 @@ async function fetchFromUniversity(endpoint, cookieToken, bodyObj = {}) {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Cookie": cookieToken.includes("=") ? cookieToken : `ASP.NET_SessionId=${cookieToken}`,
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "Referer": "https://ums.lpu.in/lpuums/StudentDashboard.aspx",
+      "Origin": "https://ums.lpu.in",
+      "X-Requested-With": "XMLHttpRequest"
     },
     body: JSON.stringify(bodyObj),
   });
@@ -38,6 +42,8 @@ async function fetchDashboardHTML(cookieToken) {
     method: "GET",
     headers: {
       "Cookie": cookieToken.includes("=") ? cookieToken : `ASP.NET_SessionId=${cookieToken}`,
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+      "Referer": "https://ums.lpu.in/lpuums/StudentDashboard.aspx"
     },
   });
   if (!res.ok) {

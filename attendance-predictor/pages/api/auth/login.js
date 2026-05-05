@@ -56,6 +56,8 @@ export default async function handler(req, res) {
         'Content-Type': 'application/x-www-form-urlencoded',
         'Cookie': sessionId,
         'Referer': 'https://ums.lpu.in/lpuums/',
+        'Origin': 'https://ums.lpu.in',
+        'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8',
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
       },
       body: payload.toString(),
@@ -79,10 +81,14 @@ export default async function handler(req, res) {
     if (alertMatch) {
       errorMessage = alertMatch[1];
     } else if (html.includes('Invalid Captcha')) {
-         errorMessage = 'Invalid CAPTCHA code.';
-      } else if (loginRes.status === 500) {
-         errorMessage = 'LPU Server Error (500). Please try again later.';
-      }
+      errorMessage = 'Invalid CAPTCHA code.';
+    } else if (html.includes('txtotp') || html.includes('OTP')) {
+      errorMessage = 'LPU has requested OTP verification. This app does not support OTP yet.';
+    } else if (loginRes.status === 500) {
+      errorMessage = 'LPU Server Error (500). Please try again later.';
+    } else if (loginRes.status === 403) {
+      errorMessage = 'Access Forbidden (403). LPU might be blocking this request.';
+    }
       
       return res.status(401).json({ success: false, error: errorMessage });
     }
