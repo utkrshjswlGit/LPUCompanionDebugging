@@ -1,6 +1,6 @@
 export default async function handler(req, res) {
-  res.status(503).json({ 
-    error: 'Service Temporarily Unavailable',
-    message: 'LPU Security Update in progress.' 
+  res.status(200).json({ 
+    status: 'ready',
+    hasServerKey: !!process.env.TWOCAPTCHA_API_KEY 
   });
 }

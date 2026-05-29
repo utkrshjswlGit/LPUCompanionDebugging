@@ -1,5 +1,4 @@
 import { useEffect, useState, useMemo } from "react";
-import Script from "next/script";
 import { buildDashboard } from "../lib/predictor";
 import styles from "../styles/Home.module.css";
 
@@ -93,35 +92,95 @@ function SubjectRow({ subject }) {
   );
 }
 
-function RecommendationItem({ rec }) {
-  const icons = { danger: "●", warning: "●", success: "●" };
-  const colors = {
-    danger: "#e53e3e",
-    warning: "#d69e2e",
-    success: "#38a169",
-  };
-  return (
-    <div className={styles.recItem}>
-      <span style={{ color: colors[rec.level], flexShrink: 0 }}>
-        {icons[rec.level]}
-      </span>
-      <span>{rec.text}</span>
-    </div>
-  );
-}
+
 
 export default function Home() {
-  const [bonusActive, setBonusActive] = useState(false);
   const [detailData, setDetailData] = useState([]);
-  const [weeklyData, setWeeklyData] = useState({});
   const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-05-13");
-  const [dutyLeaves, setDutyLeaves] = useState({});
   const [studentInfo, setStudentInfo] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasToken, setHasToken] = useState(true);
   const [lastSynced, setLastSynced] = useState(null);
+
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [hasServerKey, setHasServerKey] = useState(true);
+  const [twoCaptchaKey, setTwoCaptchaKey] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [loginError, setLoginError] = useState("");
+  const [loadingStep, setLoadingStep] = useState(0);
+
+  const loadingMessages = [
+    "Connecting securely to UMS portal...",
+    "Solving Cloudflare Turnstile CAPTCHA (takes ~10-15s)...",
+    "Authenticating credentials and fetching attendance records..."
+  ];
+
+  useEffect(() => {
+    const savedKey = localStorage.getItem("lpu_2captcha_key");
+    if (savedKey) {
+      setTwoCaptchaKey(savedKey);
+    }
+
+    async function checkServerKey() {
+      try {
+        const res = await fetch('/api/auth/start');
+        const data = await res.json();
+        if (data.hasServerKey !== undefined) {
+          setHasServerKey(data.hasServerKey);
+        }
+      } catch (e) {
+        console.error("Failed to check server key state", e);
+      }
+    }
+    checkServerKey();
+  }, []);
+
+  const handleNativeLogin = async (e) => {
+    e.preventDefault();
+    setLoginLoading(true);
+    setLoginError("");
+    setLoadingStep(0);
+
+    const interval = setInterval(() => {
+      setLoadingStep(prev => Math.min(prev + 1, 2));
+    }, 4500);
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username,
+          password,
+          twoCaptchaKey: !hasServerKey ? twoCaptchaKey : undefined
+        })
+      });
+
+      const data = await res.json();
+      clearInterval(interval);
+
+      if (data.success) {
+        localStorage.setItem("lpu_token", data.token);
+        if (!hasServerKey && twoCaptchaKey) {
+          localStorage.setItem("lpu_2captcha_key", twoCaptchaKey);
+        }
+        loadData();
+      } else {
+        setLoginError(data.error || "Login failed. Please verify credentials.");
+        setPassword("");
+      }
+    } catch (err) {
+      clearInterval(interval);
+      setLoginError("Network connection error. Please try again.");
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
 
   async function loadData() {
     setLoading(true);
@@ -143,9 +202,8 @@ export default function Home() {
       }
       if (!res.ok) throw new Error(`API returned ${res.status}`);
 
-      const { detail, summary, weeklyClasses, dailySchedule: ds } = await res.json();
+      const { detail, summary, dailySchedule: ds } = await res.json();
       setDetailData(detail);
-      setWeeklyData(weeklyClasses || {});
       setDailySchedule(ds || {});
       setStudentInfo(summary);
       setLastSynced(new Date());
@@ -197,52 +255,99 @@ export default function Home() {
           <p className={styles.loginSubtitle}>LPU Student Companion</p>
         </div>
 
-        <div className={styles.loginCard} style={{ textAlign: 'center', padding: '40px 20px' }}>
-          <div style={{ 
-            display: 'inline-block', 
-            padding: '6px 12px', 
-            background: '#fff5f5', 
-            color: '#e53e3e', 
-            borderRadius: '20px', 
-            fontSize: '12px', 
-            fontWeight: '700', 
-            textTransform: 'uppercase',
-            letterSpacing: '1px',
-            marginBottom: '20px',
-            border: '1px solid #feb2b2'
-          }}>
-            ● System Maintenance
-          </div>
-          
-          <h2 style={{ color: '#2d3748', marginBottom: '16px', fontSize: '1.5rem' }}>Service Interruption</h2>
-          
-          <p style={{ color: '#718096', lineHeight: '1.6', marginBottom: '24px', fontSize: '15px' }}>
-            LPU has recently updated the <b>UMS Portal Security</b> (Cloudflare Turnstile). 
-            We are actively working to enhance your experience, and a fully optimized version featuring perfected bunk prediction will be deployed for the upcoming semester.
-          </p>
+        <div className={styles.loginCard}>
+          {loginError && (
+            <div style={{ background: '#fff5f5', color: '#e53e3e', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: '600', border: '1px solid #fed7d7', textAlign: 'left' }}>
+              ⚠ {loginError}
+            </div>
+          )}
 
-          <div style={{ 
-            background: '#f7fafc', 
-            padding: '16px', 
-            borderRadius: '12px', 
-            border: '1px solid #edf2f7',
-            marginBottom: '30px'
-          }}>
-            <p style={{ margin: 0, color: '#4a5568', fontSize: '14px', fontWeight: '500' }}>
-              Status: <span style={{ color: '#3182ce' }}>Updating Prediction Engine</span>
-            </p>
+          {loginLoading ? (
+            <div style={{ color: '#4a5568', padding: '30px 10px', textAlign: 'center' }}>
+              <div className={styles.spinner} style={{ margin: '0 auto 20px auto' }} />
+              <p style={{ fontWeight: '700', fontSize: '16px', color: '#2d3748', margin: '0 0 8px 0' }}>
+                Authenticating Session
+              </p>
+              <p style={{ color: '#718096', fontSize: '14px', margin: 0, minHeight: '40px', transition: 'all 0.3s' }}>
+                {loadingMessages[loadingStep]}
+              </p>
+            </div>
+          ) : (
+            <form onSubmit={handleNativeLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'left' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Registration Number
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. 12015099"
+                  value={username}
+                  onChange={e => setUsername(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                  Password
+                </label>
+                <input
+                  type="password"
+                  placeholder="UMS Portal Password"
+                  value={password}
+                  onChange={e => setPassword(e.target.value)}
+                  required
+                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
+                />
+              </div>
+
+
+
+              <button
+                type="submit"
+                className={styles.loginSubmitBtn}
+                style={{ marginTop: '10px' }}
+              >
+                Log In & Sync Attendance
+              </button>
+            </form>
+          )}
+
+          <div className={styles.infoSection}>
+            <div className={styles.infoItem}>Live UMS Sync</div>
+            <div className={styles.infoItem}>Bunk Predictor</div>
+            <div className={styles.infoItem}>DL Management</div>
           </div>
 
-          <p style={{ color: '#a0aec0', fontSize: '13px' }}>
-            Predictor is temporarily unavailable. Please check back soon.
-          </p>
+          <div className={styles.privacyNote}>
+            <strong>Privacy & Security:</strong> We do not store your credentials. This is an independent open-source project designed for student convenience and is not officially affiliated with LPU. Please cross-check with the official UMS portal for final academic records.
+          </div>
+
+          <details className={styles.loginDevDetails}>
+            <summary>Developed by Utkarsh Jaiswal <span className={styles.arrow}>▾</span></summary>
+            <div className={styles.devContent}>
+              <p className={styles.devEmail}>utkrshjswl@gmail.com</p>
+              <a
+                href="https://www.instagram.com/utkrshjswl/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className={styles.instaLink}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{ verticalAlign: 'middle', marginRight: '4px' }}>
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
+                </svg>
+                @utkrshjswl
+              </a>
+            </div>
+          </details>
         </div>
       </div>
     );
   }
 
   if (!dashboard) return null;
-  const { overall, subjects, recommendations } = dashboard;
+  const { overall, subjects } = dashboard;
 
   return (
     <div className={styles.page}>

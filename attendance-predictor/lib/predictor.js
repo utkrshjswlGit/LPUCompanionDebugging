@@ -72,7 +72,6 @@ export function buildDashboard(subjects, remainingClasses) {
     totalRemaining
   );
 
-  const recommendations = buildRecommendations(subjectPredictions);
 
   const worstRisk = subjectPredictions.reduce((worst, s) => {
     const order = { critical: 3, high: 2, medium: 1, safe: 0 };
@@ -86,40 +85,6 @@ export function buildDashboard(subjects, remainingClasses) {
       detainRisk: worstRisk,
     },
     subjects: subjectPredictions,
-    recommendations,
   };
 }
 
-function buildRecommendations(subjects) {
-  const recs = [];
-
-  for (const s of subjects) {
-    const { prediction, subjectName } = s;
-
-    if (prediction.risk === "critical") {
-      recs.push({
-        level: "danger",
-        text: `${subjectName}: CRITICAL — attend all ${s.remaining} remaining classes immediately. Recovery ${prediction.canRecover ? "is still possible" : "is no longer possible"}.`,
-      });
-    } else if (prediction.risk === "high") {
-      recs.push({
-        level: "warning",
-        text: `${subjectName}: Attend next ${prediction.consecutiveNeeded} classes in a row to reach 75%.`,
-      });
-    } else if (prediction.risk === "medium") {
-      recs.push({
-        level: "warning",
-        text: `${subjectName}: Safe for now but can skip at most ${prediction.maxBunkable} more class${prediction.maxBunkable === 1 ? "" : "es"}.`,
-      });
-    } else {
-      recs.push({
-        level: "success",
-        text: `${subjectName}: Healthy at ${prediction.currentPct}% — ${prediction.maxBunkable} skips still available.`,
-      });
-    }
-  }
-
-  const order = { danger: 0, warning: 1, success: 2 };
-  recs.sort((a, b) => order[a.level] - order[b.level]);
-  return recs;
-}

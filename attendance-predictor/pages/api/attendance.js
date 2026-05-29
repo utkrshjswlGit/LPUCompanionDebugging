@@ -155,7 +155,7 @@ export default async function handler(req, res) {
       rawBasicInfo
     };
 
-    const weeklyClasses = {};
+
     const dailySchedule = {};
     try {
       const msPerWeek = 7 * 24 * 60 * 60 * 1000;
@@ -210,22 +210,17 @@ export default async function handler(req, res) {
           }
         }
 
-        detail.forEach(d => {
-          weeklyClasses[d.subjectCode] = Object.values(dailySchedule[d.subjectCode]).reduce((a, b) => a + b, 0);
-        });
-
-        // Show what was found per day per subject in terminal
         for (const dayKey of ["mon","tue","wed","thu","fri","sat","sun"]) {
           const daySummary = detail.map(d => `${d.subjectCode}:${dailySchedule[d.subjectCode]?.[dayKey]??0}`).join(", ");
           console.log(`[Day ${dayKey}]: ${daySummary}`);
         }
-        console.log("Weekly totals:", weeklyClasses);
+
       }
     } catch (e) {
       console.error("Timetable fetch error:", e.message);
     }
 
-    return res.status(200).json({ detail, summary, weeklyClasses, dailySchedule });
+    return res.status(200).json({ detail, summary, dailySchedule });
   } catch (err) {
     console.error("Proxy error:", err.message);
     return res.status(502).json({ error: err.message });
