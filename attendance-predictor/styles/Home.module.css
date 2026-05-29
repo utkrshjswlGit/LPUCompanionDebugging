@@ -422,3 +422,254 @@
   border-radius: 8px;
   border-left: 3px solid #cbd5e0;
 }
+
+/* Global Tabs Layout */
+.globalWrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: #f7f8fa;
+}
+
+.globalTopNav {
+  background: white;
+  padding: 16px 20px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.globalBrand {
+  font-weight: 800;
+  font-size: 20px;
+  color: #2d3748;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tabsContainer {
+  display: flex;
+  gap: 8px;
+  background: #edf2f7;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.tabBtn {
+  background: transparent;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #718096;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.activeTab {
+  background: white;
+  color: #2d3748;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.globalMainContent {
+  flex: 1;
+  padding: 20px;
+  max-width: 800px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.globalFooter {
+  text-align: center;
+  font-size: 12px;
+  color: #a0aec0;
+  padding: 20px;
+  background: white;
+  border-top: 1px solid #edf2f7;
+}
+
+/* CGPA Calculator */
+.cgpaContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  animation: fadeIn 0.4s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.cgpaHeaderCard {
+  background: white;
+  border-radius: 16px;
+  padding: 30px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+  border: 1px solid #edf2f7;
+}
+
+.semestersList {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.semesterCard {
+  background: white;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+  border: 1px solid #edf2f7;
+}
+
+.semesterHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #edf2f7;
+}
+
+.deleteBtn {
+  background: #fff5f5;
+  color: #e53e3e;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  transition: background 0.2s;
+}
+
+.deleteBtn:hover {
+  background: #fed7d7;
+}
+
+.subjectsContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subjectRowHeader {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #718096;
+  text-transform: uppercase;
+  padding: 0 4px;
+}
+
+.subjectRow {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.subjectInput, .creditsInput, .gradeSelect {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  font-size: 14px;
+  outline: none;
+  background: #f8fafc;
+  transition: border-color 0.2s;
+}
+
+.subjectInput:focus, .creditsInput:focus, .gradeSelect:focus {
+  border-color: #a0aec0;
+  background: white;
+}
+
+.deleteSubBtn {
+  background: #edf2f7;
+  color: #718096;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+
+.deleteSubBtn:hover {
+  background: #e2e8f0;
+  color: #4a5568;
+}
+
+.addBtn {
+  background: transparent;
+  color: #3182ce;
+  border: 1px dashed #bee3f8;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  width: 100%;
+  transition: all 0.2s;
+}
+
+.addBtn:hover {
+  background: #ebf8ff;
+  border-color: #90cdf4;
+}
+
+.addSemBtn {
+  background: #2d3748;
+  color: white;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(45,55,72,0.2);
+  transition: all 0.2s;
+}
+
+.addSemBtn:hover {
+  background: #1a202c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(45,55,72,0.3);
+}
+
+@media (max-width: 600px) {
+  .globalTopNav {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .subjectRowHeader {
+    display: none;
+  }
+  .subjectRow {
+    flex-wrap: wrap;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 8px;
+  }
+  .subjectRow > div:first-child {
+    flex: 100%;
+    margin-bottom: 8px;
+  }
+}

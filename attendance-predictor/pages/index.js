@@ -1,5 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { buildDashboard } from "../lib/predictor";
+import CgpaCalculator from "../components/CgpaCalculator";
 import styles from "../styles/Home.module.css";
 
 const RISK_COLOR = {
@@ -92,9 +93,9 @@ function SubjectRow({ subject }) {
   );
 }
 
-
-
 export default function Home() {
+  const [activeTab, setActiveTab] = useState("cgpa");
+
   const [detailData, setDetailData] = useState([]);
   const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-05-13");
@@ -103,7 +104,6 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [hasToken, setHasToken] = useState(true);
   const [lastSynced, setLastSynced] = useState(null);
-
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -181,7 +181,6 @@ export default function Home() {
     }
   };
 
-
   async function loadData() {
     setLoading(true);
     try {
@@ -245,139 +244,141 @@ export default function Home() {
     return buildDashboard(detailData, remainingData);
   }, [detailData, remainingData]);
 
-  if (loading) return <div className={styles.centered}><div className={styles.spinner} /><p>Connecting...</p></div>;
+  const renderAttendancePredictor = () => {
+    if (loading) return <div className={styles.centered}><div className={styles.spinner} /><p>Connecting...</p></div>;
 
-  if (!hasToken) {
-    return (
-      <div className={styles.loginContainer}>
-        <div className={styles.loginHeader}>
-          <h1 className={styles.loginTitle}>Attendance Predictor</h1>
-          <p className={styles.loginSubtitle}>LPU Student Companion</p>
+    if (!hasToken) {
+      return (
+        <div className={styles.loginContainer} style={{ minHeight: 'auto', padding: '20px 0' }}>
+          <div className={styles.loginHeader}>
+            <h1 className={styles.loginTitle}>Attendance Predictor</h1>
+            <p className={styles.loginSubtitle}>Login to sync live attendance</p>
+          </div>
+  
+          <div className={styles.loginCard}>
+            {loginError && (
+              <div style={{ background: '#fff5f5', color: '#e53e3e', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: '600', border: '1px solid #fed7d7', textAlign: 'left' }}>
+                ⚠ {loginError}
+              </div>
+            )}
+  
+            {loginLoading ? (
+              <div style={{ color: '#4a5568', padding: '30px 10px', textAlign: 'center' }}>
+                <div className={styles.spinner} style={{ margin: '0 auto 20px auto' }} />
+                <p style={{ fontWeight: '700', fontSize: '16px', color: '#2d3748', margin: '0 0 8px 0' }}>
+                  Authenticating Session
+                </p>
+                <p style={{ color: '#718096', fontSize: '14px', margin: 0, minHeight: '40px', transition: 'all 0.3s' }}>
+                  {loadingMessages[loadingStep]}
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleNativeLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'left' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Registration Number
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 12015099"
+                    value={username}
+                    onChange={e => setUsername(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
+                  />
+                </div>
+  
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    placeholder="UMS Portal Password"
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    required
+                    style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
+                  />
+                </div>
+  
+                <button
+                  type="submit"
+                  className={styles.loginSubmitBtn}
+                  style={{ marginTop: '10px' }}
+                >
+                  Log In & Sync Attendance
+                </button>
+              </form>
+            )}
+          </div>
         </div>
-
-        <div className={styles.loginCard}>
-          {loginError && (
-            <div style={{ background: '#fff5f5', color: '#e53e3e', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: '600', border: '1px solid #fed7d7', textAlign: 'left' }}>
-              ⚠ {loginError}
-            </div>
-          )}
-
-          {loginLoading ? (
-            <div style={{ color: '#4a5568', padding: '30px 10px', textAlign: 'center' }}>
-              <div className={styles.spinner} style={{ margin: '0 auto 20px auto' }} />
-              <p style={{ fontWeight: '700', fontSize: '16px', color: '#2d3748', margin: '0 0 8px 0' }}>
-                Authenticating Session
-              </p>
-              <p style={{ color: '#718096', fontSize: '14px', margin: 0, minHeight: '40px', transition: 'all 0.3s' }}>
-                {loadingMessages[loadingStep]}
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleNativeLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'left' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Registration Number
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. 12015099"
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
-                />
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  Password
-                </label>
-                <input
-                  type="password"
-                  placeholder="UMS Portal Password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  required
-                  style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
-                />
-              </div>
-
-
-
-              <button
-                type="submit"
-                className={styles.loginSubmitBtn}
-                style={{ marginTop: '10px' }}
-              >
-                Log In & Sync Attendance
-              </button>
-            </form>
-          )}
-
-          <div className={styles.infoSection}>
-            <div className={styles.infoItem}>Live UMS Sync</div>
-            <div className={styles.infoItem}>Bunk Predictor</div>
-            <div className={styles.infoItem}>DL Management</div>
+      );
+    }
+  
+    if (!dashboard) return null;
+    const { overall, subjects } = dashboard;
+  
+    return (
+      <div className={styles.page} style={{ minHeight: 'auto', padding: '0' }}>
+        <div className={styles.header}>
+          <div>
+            <h1 className={styles.title}>Attendance Predictor</h1>
+            <div className={styles.subtitle}>{studentInfo?.studentName} | {studentInfo?.regNo}</div>
           </div>
-
-          <div className={styles.privacyNote}>
-            <strong>Privacy & Security:</strong> We do not store your credentials. This is an independent open-source project designed for student convenience and is not officially affiliated with LPU. Please cross-check with the official UMS portal for final academic records.
+          <button onClick={() => { localStorage.removeItem("lpu_token"); setHasToken(false); }} className={styles.signOutBtn}>Sign Out</button>
+        </div>
+  
+        <div className={styles.card}>
+          <div className={styles.bigPct} style={{ color: RISK_COLOR[overall.risk] }}>{overall.currentPct}%</div>
+          <ProgressBar pct={overall.currentPct} />
+        </div>
+  
+        <div className={styles.statGrid}>
+          <StatCard label="Max bunkable" value={overall.maxBunkable} sub="classes" />
+          <StatCard label="Forecast" value={`${overall.forecastPct}%`} sub="at current rate" color={RISK_COLOR[overall.risk]} />
+        </div>
+  
+        <div className={styles.card}>
+          <div className={styles.subjectList}>
+            {subjects.map((s) => (
+              <SubjectRow key={s.subjectCode} subject={s} />
+            ))}
           </div>
-
-          <details className={styles.loginDevDetails}>
-            <summary>Developed by Utkarsh Jaiswal <span className={styles.arrow}>▾</span></summary>
-            <div className={styles.devContent}>
-              <p className={styles.devEmail}>utkrshjswl@gmail.com</p>
-              <a
-                href="https://www.instagram.com/utkrshjswl/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={styles.instaLink}
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style={{ verticalAlign: 'middle', marginRight: '4px' }}>
-                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
-                </svg>
-                @utkrshjswl
-              </a>
-            </div>
-          </details>
         </div>
       </div>
     );
-  }
-
-  if (!dashboard) return null;
-  const { overall, subjects } = dashboard;
+  };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <h1 className={styles.title}>Attendance Predictor</h1>
-          <div className={styles.subtitle}>{studentInfo?.studentName} | {studentInfo?.regNo}</div>
+    <div className={styles.globalWrapper}>
+      <header className={styles.globalTopNav}>
+        <div className={styles.globalBrand}>
+          LPU Companion
         </div>
-        <button onClick={() => { localStorage.removeItem("lpu_token"); setHasToken(false); }} className={styles.signOutBtn}>Sign Out</button>
-      </div>
-
-      <div className={styles.card}>
-        <div className={styles.bigPct} style={{ color: RISK_COLOR[overall.risk] }}>{overall.currentPct}%</div>
-        <ProgressBar pct={overall.currentPct} />
-      </div>
-
-      <div className={styles.statGrid}>
-        <StatCard label="Max bunkable" value={overall.maxBunkable} sub="classes" />
-        <StatCard label="Forecast" value={`${overall.forecastPct}%`} sub="at current rate" color={RISK_COLOR[overall.risk]} />
-      </div>
-
-      <div className={styles.card}>
-        <div className={styles.subjectList}>
-          {subjects.map((s) => (
-            <SubjectRow key={s.subjectCode} subject={s} />
-          ))}
+        <div className={styles.tabsContainer}>
+          <button 
+            className={`${styles.tabBtn} ${activeTab === 'cgpa' ? styles.activeTab : ''}`}
+            onClick={() => setActiveTab('cgpa')}
+          >
+            CGPA Calculator
+          </button>
+          <button 
+            className={`${styles.tabBtn} ${activeTab === 'attendance' ? styles.activeTab : ''}`}
+            onClick={() => setActiveTab('attendance')}
+          >
+            Attendance Predictor
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div className={styles.footer}>© 2026 Attendance Predictor · Independent Student Project</div>
+      <main className={styles.globalMainContent}>
+        {activeTab === 'cgpa' ? <CgpaCalculator /> : renderAttendancePredictor()}
+      </main>
+      
+      <footer className={styles.globalFooter}>
+        © 2026 LPU Companion · Independent Student Project
+      </footer>
     </div>
   );
 }
