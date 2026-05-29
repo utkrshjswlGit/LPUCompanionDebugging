@@ -58,7 +58,7 @@ export default function CgpaCalculator() {
     const subject = newSemesters[semIndex].subjects.find(s => s.id === subId);
     if (subject) {
       if (field === 'credits') {
-        subject[field] = Math.max(1, Number(value) || 0); // basic validation
+        subject[field] = value === '' ? '' : Number(value);
       } else {
         subject[field] = value;
       }
@@ -77,8 +77,9 @@ export default function CgpaCalculator() {
 
       sem.subjects.forEach(sub => {
         const p = GRADES[sub.grade] || 0;
-        semCredits += sub.credits;
-        semPoints += (sub.credits * p);
+        const c = Number(sub.credits) || 0;
+        semCredits += c;
+        semPoints += (c * p);
       });
 
       totalCredits += semCredits;
@@ -141,7 +142,7 @@ export default function CgpaCalculator() {
                   <div style={{ width: '80px' }}>
                     <input 
                       type="number" 
-                      min="1" 
+                      min="0" 
                       max="10"
                       value={sub.credits}
                       onChange={(e) => updateSubject(semIndex, sub.id, 'credits', e.target.value)}
