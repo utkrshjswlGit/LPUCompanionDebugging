@@ -94,7 +94,7 @@ function SubjectRow({ subject }) {
 }
 
 export default function Home() {
-  const [activeTab, setActiveTab] = useState("cgpa");
+  const [activeTab, setActiveTab] = useState("attendance");
 
   const [detailData, setDetailData] = useState([]);
   const [dailySchedule, setDailySchedule] = useState({});
