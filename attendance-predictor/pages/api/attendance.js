@@ -161,7 +161,8 @@ export default async function handler(req, res) {
       const msPerWeek = 7 * 24 * 60 * 60 * 1000;
       let timetableHtml = null;
 
-      for (let weeksBack = 0; weeksBack <= 5; weeksBack++) {
+      // Try current week first, then up to 4 weeks back
+      for (let weeksBack = 0; weeksBack <= 4; weeksBack++) {
         const d = new Date(Date.now() - weeksBack * msPerWeek);
         const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
         const raw = await fetchFromUniversity("frmMyCurrentTimeTable.aspx/GetTimeTable", token, { TermId: "", date: dateStr });
@@ -174,12 +175,44 @@ export default async function handler(req, res) {
       if (timetableHtml) {
         const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
+        // Step 1: Extract ALL unique subject codes from the entire timetable HTML
+        // using the most reliable source — openPopup's 5th argument
+        const allTimetableCodes = new Set();
+        const allOnclickMatches = timetableHtml.matchAll(
+          /openPopup\s*\(\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"([A-Za-z0-9._-]+)"/g
+        );
+        for (const m of allOnclickMatches) allTimetableCodes.add(m[1]);
+
+        // Fallback: also pick up C:CODE pattern for any missed slots
+        const allCCodeMatches = timetableHtml.matchAll(/\bC:([A-Za-z0-9._-]+)/g);
+        for (const m of allCCodeMatches) allTimetableCodes.add(m[1]);
+
+        // Step 2: Auto-inject any subjects found in timetable but absent from attendance API
+        // (e.g. a course with 0 classes held so far — UMS omits it from the summary)
+        const enrolledCodes = new Set(detail.map(d => d.subjectCode));
+        for (const code of allTimetableCodes) {
+          if (!enrolledCodes.has(code)) {
+            console.log(`[Auto-inject] ${code} found in timetable but missing from attendance — adding with 0/0`);
+            detail.push({
+              subjectCode: code,
+              subjectName: code,
+              dl: 0,
+              rawAttended: 0,
+              held: 0,
+              attended: 0,
+              percentage: 0,
+              fromTimetableOnly: true
+            });
+            enrolledCodes.add(code);
+          }
+        }
+
+        // Step 3: Initialize daily schedule for all subjects (including auto-injected ones)
         detail.forEach(d => {
           dailySchedule[d.subjectCode] = { mon:0, tue:0, wed:0, thu:0, fri:0, sat:0, sun:0 };
         });
 
-        const sortedDetail = [...detail].sort((a, b) => b.subjectCode.length - a.subjectCode.length);
-
+        // Step 4: Count classes per subject per day
         for (const dayKey of DAY_KEYS) {
           const sectionRegex = new RegExp(`<section[^>]+id=['"]w-schedule-${dayKey}['"][^>]*>([\\s\\S]*?)</section>`, "i");
           const sectionMatch = timetableHtml.match(sectionRegex);
@@ -188,33 +221,34 @@ export default async function handler(req, res) {
 
           const parts = sectionHtml.split("w-schedule__event-wrapper");
           for (let i = 1; i < parts.length; i++) {
-            const titlePart = parts[i - 1].slice(-400); 
-            const innerContent = parts[i].slice(0, 600);
+            const prevChunk = parts[i - 1].slice(-400);
+            const currChunk = parts[i].slice(0, 800);
+            const combined = prevChunk + currChunk;
 
-            if (/Makeup\s*Class/i.test(innerContent) || /Makeup\s*Class/i.test(titlePart)) continue;
+            if (/Makeup\s*Class/i.test(combined)) continue;
 
-            let bestMatch = null;
-            let lastIndex = -1;
+            let code = null;
 
-            for (const d of sortedDetail) {
-              const idx = titlePart.lastIndexOf(d.subjectCode);
-              if (idx > lastIndex) {
-                lastIndex = idx;
-                bestMatch = d.subjectCode;
-              }
+            const onclickMatch = combined.match(
+              /openPopup\s*\(\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"([A-Za-z0-9._-]+)"/
+            );
+            if (onclickMatch) code = onclickMatch[1];
+
+            if (!code) {
+              const cCodeMatch = combined.match(/\bC:([A-Za-z0-9._-]+)/);
+              if (cCodeMatch) code = cCodeMatch[1];
             }
 
-            if (bestMatch) {
-              dailySchedule[bestMatch][dayKey]++;
+            if (code && enrolledCodes.has(code)) {
+              dailySchedule[code][dayKey]++;
             }
           }
         }
 
         for (const dayKey of ["mon","tue","wed","thu","fri","sat","sun"]) {
           const daySummary = detail.map(d => `${d.subjectCode}:${dailySchedule[d.subjectCode]?.[dayKey]??0}`).join(", ");
-          console.log(`[Day ${dayKey}]: ${daySummary}`);
+          console.log(`[Timetable ${dayKey}]: ${daySummary}`);
         }
-
       }
     } catch (e) {
       console.error("Timetable fetch error:", e.message);

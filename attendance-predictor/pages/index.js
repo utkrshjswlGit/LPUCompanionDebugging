@@ -98,7 +98,19 @@ export default function Home() {
 
   const [detailData, setDetailData] = useState([]);
   const [dailySchedule, setDailySchedule] = useState({});
-  const [endDate, setEndDate] = useState("2026-05-13");
+  const [endDate, setEndDate] = useState("2026-12-11");
+  const [holidays, setHolidays] = useState([
+    "2026-10-02",
+    "2026-10-20",
+    "2026-10-26",
+    "2026-11-07",
+    "2026-11-08",
+    "2026-11-09",
+    "2026-11-10",
+    "2026-11-24",
+    "2026-12-25"
+  ]);
+  const [newHolidayDate, setNewHolidayDate] = useState("");
   const [studentInfo, setStudentInfo] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -121,23 +133,61 @@ export default function Home() {
 
   useEffect(() => {
     const savedKey = localStorage.getItem("lpu_2captcha_key");
-    if (savedKey) {
-      setTwoCaptchaKey(savedKey);
+    if (savedKey) setTwoCaptchaKey(savedKey);
+
+    const savedEndDate = localStorage.getItem("lpu_sem_end_date");
+    if (savedEndDate) setEndDate(savedEndDate);
+
+    const savedHolidays = localStorage.getItem("lpu_holidays");
+    if (savedHolidays) {
+      try {
+        setHolidays(JSON.parse(savedHolidays));
+      } catch (e) {
+        console.error("Failed to parse holidays", e);
+      }
+    } else {
+      localStorage.setItem("lpu_holidays", JSON.stringify([
+        "2026-10-02",
+        "2026-10-20",
+        "2026-10-26",
+        "2026-11-07",
+        "2026-11-08",
+        "2026-11-09",
+        "2026-11-10",
+        "2026-11-24",
+        "2026-12-25"
+      ]));
     }
 
     async function checkServerKey() {
       try {
         const res = await fetch('/api/auth/start');
         const data = await res.json();
-        if (data.hasServerKey !== undefined) {
-          setHasServerKey(data.hasServerKey);
-        }
+        if (data.hasServerKey !== undefined) setHasServerKey(data.hasServerKey);
       } catch (e) {
         console.error("Failed to check server key state", e);
       }
     }
     checkServerKey();
   }, []);
+
+  const handleEndDateChange = (e) => {
+    setEndDate(e.target.value);
+    localStorage.setItem("lpu_sem_end_date", e.target.value);
+  };
+
+  const addHoliday = (dateStr) => {
+    if (!dateStr || holidays.includes(dateStr)) return;
+    const updated = [...holidays, dateStr].sort();
+    setHolidays(updated);
+    localStorage.setItem("lpu_holidays", JSON.stringify(updated));
+  };
+
+  const removeHoliday = (dateStr) => {
+    const updated = holidays.filter(h => h !== dateStr);
+    setHolidays(updated);
+    localStorage.setItem("lpu_holidays", JSON.stringify(updated));
+  };
 
   const handleNativeLogin = async (e) => {
     e.preventDefault();
@@ -221,6 +271,8 @@ export default function Home() {
   const remainingData = useMemo(() => {
     const data = {};
     const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    const holidaySet = new Set(holidays);
+
     if (Object.keys(dailySchedule).length > 0) {
       const now = new Date();
       const startDate = new Date(now);
@@ -230,6 +282,13 @@ export default function Home() {
       end.setHours(23, 59, 59, 999);
       for (const code of Object.keys(dailySchedule)) data[code] = 0;
       for (let d = new Date(startDate); d <= end; d.setDate(d.getDate() + 1)) {
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+
+        if (holidaySet.has(dateStr)) continue;
+
         const dayKey = JS_DAY_TO_KEY[d.getDay()];
         for (const [code, schedule] of Object.entries(dailySchedule)) {
           data[code] = (data[code] || 0) + (schedule[dayKey] || 0);
@@ -237,7 +296,7 @@ export default function Home() {
       }
     }
     return data;
-  }, [dailySchedule, endDate]);
+  }, [dailySchedule, endDate, holidays]);
 
   const dashboard = useMemo(() => {
     if (detailData.length === 0) return null;
@@ -337,6 +396,107 @@ export default function Home() {
         <div className={styles.statGrid}>
           <StatCard label="Max bunkable" value={overall.maxBunkable} sub="classes" />
           <StatCard label="Forecast" value={`${overall.forecastPct}%`} sub="at current rate" color={RISK_COLOR[overall.risk]} />
+        </div>
+
+        <div className={styles.card} style={{ padding: '16px 20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+            <div>
+              <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Semester End Date</div>
+              <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>Used to calculate remaining classes</div>
+            </div>
+            <input
+              type="date"
+              value={endDate}
+              onChange={handleEndDateChange}
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '14px', fontWeight: '600', color: '#2d3748', outline: 'none', cursor: 'pointer' }}
+            />
+          </div>
+        </div>
+
+        <div className={styles.card} style={{ padding: '20px' }}>
+          <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
+            Academic Holidays
+          </div>
+          <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '16px' }}>
+            Add any upcoming holidays (no classes) to subtract them from predictions:
+          </div>
+          
+          <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
+            <input
+              type="date"
+              value={newHolidayDate}
+              onChange={(e) => setNewHolidayDate(e.target.value)}
+              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '14px', fontWeight: '600', color: '#2d3748', outline: 'none', cursor: 'pointer', flex: 1 }}
+            />
+            <button
+              onClick={() => {
+                if (newHolidayDate) {
+                  addHoliday(newHolidayDate);
+                  setNewHolidayDate("");
+                }
+              }}
+              style={{
+                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                color: 'white',
+                border: 'none',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontWeight: 'bold',
+                cursor: 'pointer',
+                fontSize: '14px',
+                boxShadow: '0 4px 6px rgba(118, 75, 162, 0.2)',
+                transition: 'transform 0.1s'
+              }}
+            >
+              Add Holiday
+            </button>
+          </div>
+
+          {holidays.length > 0 ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+              {holidays.map(h => {
+                const formattedDate = new Date(h).toLocaleDateString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric'
+                });
+                return (
+                  <div key={h} style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: '#edf2f7',
+                    padding: '6px 12px',
+                    borderRadius: '20px',
+                    fontSize: '12px',
+                    fontWeight: '600',
+                    color: '#4a5568'
+                  }}>
+                    <span>{formattedDate}</span>
+                    <button
+                      onClick={() => removeHoliday(h)}
+                      style={{
+                        border: 'none',
+                        background: 'transparent',
+                        color: '#a0aec0',
+                        cursor: 'pointer',
+                        padding: '0 2px',
+                        fontSize: '14px',
+                        fontWeight: 'bold',
+                        lineHeight: 1
+                      }}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', padding: '10px 0' }}>
+              No holidays added yet
+            </div>
+          )}
         </div>
   
         <div className={styles.card}>
