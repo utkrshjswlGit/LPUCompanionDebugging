@@ -436,6 +436,13 @@ export default function Home() {
                 >
                   Log In & Sync Attendance
                 </button>
+                
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginTop: '12px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                  <span style={{ fontSize: '14px', marginTop: '2px' }}>🔒</span>
+                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
+                    <span style={{ fontWeight: '600', color: '#475569' }}>Security & Privacy:</span> We do not store your credentials. They are used to fetch the legal data from the UMS and known to you only. I tried to keep the prediction accurate but the accuracy can change varying to different sections.
+                  </div>
+                </div>
               </form>
             )}
           </div>
