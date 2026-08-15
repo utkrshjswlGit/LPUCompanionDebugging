@@ -46,7 +46,6 @@
   letter-spacing: 0.5px;
 }
 
-/* Overall Status */
 .bigPct {
   font-size: 48px;
   font-weight: 700;
@@ -69,7 +68,6 @@
   margin-top: 8px;
 }
 
-/* Progress bar */
 .barTrack {
   height: 8px;
   background: #edf2f7;
@@ -84,7 +82,6 @@
   transition: width 0.5s ease-in-out;
 }
 
-/* Stat Grid */
 .statGrid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1));
@@ -118,7 +115,6 @@
   margin-top: 4px;
 }
 
-/* Subject List */
 .subjectList {
   display: flex;
   flex-direction: column;
@@ -143,7 +139,6 @@
   font-size: 14px;
 }
 
-/* Detailed table */
 .tableWrap {
   overflow-x: auto;
 }
@@ -172,7 +167,6 @@
   font-weight: 700;
 }
 
-/* Recommendations */
 .recList {
   display: flex;
   flex-direction: column;
@@ -189,7 +183,6 @@
   border-radius: 8px;
 }
 
-/* Footer */
 .footer {
   text-align: center;
   font-size: 12px;
@@ -211,7 +204,6 @@
   text-decoration: underline;
 }
 
-/* Utils */
 .centered {
   display: flex;
   flex-direction: column;
@@ -250,7 +242,6 @@
   cursor: pointer;
 }
 
-/* Updated Login Styles */
 .loginContainer {
   display: flex;
   flex-direction: column;
@@ -390,11 +381,10 @@
   text-decoration: underline;
 }
 
-/* Mobile Adjustments */
 @media (max-width: 480px) {
   .loginContainer {
     padding: 15px;
-    justify-content: flex-start; /* Ensure it starts at the top on small screens */
+    justify-content: flex-start;
     padding-top: 30px;
   }
 
@@ -423,7 +413,6 @@
   border-left: 3px solid #cbd5e0;
 }
 
-/* Global Tabs Layout */
 .globalWrapper {
   min-height: 100vh;
   display: flex;
@@ -495,7 +484,6 @@
   border-top: 1px solid #edf2f7;
 }
 
-/* CGPA Calculator */
 .cgpaContainer {
   display: flex;
   flex-direction: column;

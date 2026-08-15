@@ -161,7 +161,6 @@ export default async function handler(req, res) {
       const msPerWeek = 7 * 24 * 60 * 60 * 1000;
       let timetableHtml = null;
 
-      // Try current week first, then up to 4 weeks back
       for (let weeksBack = 0; weeksBack <= 4; weeksBack++) {
         const d = new Date(Date.now() - weeksBack * msPerWeek);
         const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -175,20 +174,15 @@ export default async function handler(req, res) {
       if (timetableHtml) {
         const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
-        // Step 1: Extract ALL unique subject codes from the entire timetable HTML
-        // using the most reliable source — openPopup's 5th argument
         const allTimetableCodes = new Set();
         const allOnclickMatches = timetableHtml.matchAll(
           /openPopup\s*\(\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"([A-Za-z0-9._-]+)"/g
         );
         for (const m of allOnclickMatches) allTimetableCodes.add(m[1]);
 
-        // Fallback: also pick up C:CODE pattern for any missed slots
         const allCCodeMatches = timetableHtml.matchAll(/\bC:([A-Za-z0-9._-]+)/g);
         for (const m of allCCodeMatches) allTimetableCodes.add(m[1]);
 
-        // Step 2: Auto-inject any subjects found in timetable but absent from attendance API
-        // (e.g. a course with 0 classes held so far — UMS omits it from the summary)
         const enrolledCodes = new Set(detail.map(d => d.subjectCode));
         for (const code of allTimetableCodes) {
           if (!enrolledCodes.has(code)) {
@@ -207,12 +201,10 @@ export default async function handler(req, res) {
           }
         }
 
-        // Step 3: Initialize daily schedule for all subjects (including auto-injected ones)
         detail.forEach(d => {
           dailySchedule[d.subjectCode] = { mon:0, tue:0, wed:0, thu:0, fri:0, sat:0, sun:0 };
         });
 
-        // Step 4: Count classes per subject per day
         for (const dayKey of DAY_KEYS) {
           const sectionRegex = new RegExp(`<section[^>]+id=['"]w-schedule-${dayKey}['"][^>]*>([\\s\\S]*?)</section>`, "i");
           const sectionMatch = timetableHtml.match(sectionRegex);

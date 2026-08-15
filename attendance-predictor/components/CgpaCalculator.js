@@ -9,14 +9,13 @@ const GRADES = {
   'B': 6,
   'C': 5,
   'D': 4,
-  'E': 0, // Sometimes used for Fail/Reappear
+  'E': 0,
   'F': 0
 };
 
 export default function CgpaCalculator() {
   const [semesters, setSemesters] = useState([{ id: 1, subjects: [{ id: Date.now(), credits: 4, grade: 'O' }] }]);
 
-  // Load from localStorage on mount
   useEffect(() => {
     const savedData = localStorage.getItem('lpu_cgpa_data');
     if (savedData) {
@@ -28,7 +27,6 @@ export default function CgpaCalculator() {
     }
   }, []);
 
-  // Save to localStorage on change
   useEffect(() => {
     localStorage.setItem('lpu_cgpa_data', JSON.stringify(semesters));
   }, [semesters]);
@@ -66,7 +64,6 @@ export default function CgpaCalculator() {
     setSemesters(newSemesters);
   };
 
-  // Calculate SGPA per semester and overall CGPA
   const calculations = useMemo(() => {
     let totalCredits = 0;
     let totalPoints = 0;

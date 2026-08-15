@@ -17,6 +17,24 @@ const RISK_LABEL = {
   safe: "Safe",
 };
 
+const HOLIDAY_LABELS = {
+  "2026-10-01": "Midterm Exam",
+  "2026-10-02": "Gandhi Jayanti",
+  "2026-10-05": "Midterm Exam",
+  "2026-10-06": "Midterm Exam",
+  "2026-10-07": "Midterm Exam",
+  "2026-10-08": "Midterm Exam",
+  "2026-10-09": "Midterm Exam",
+  "2026-10-20": "Dussehra",
+  "2026-10-26": "Birthday of Maharishi Balmiki Ji",
+  "2026-11-07": "Diwali",
+  "2026-11-08": "Diwali",
+  "2026-11-09": "Diwali",
+  "2026-11-10": "Holiday",
+  "2026-11-24": "Birthday of Sri Guru Nanak Dev Ji",
+  "2026-12-25": "Christmas",
+};
+
 function ProgressBar({ pct, color }) {
   const safeColor = color || (pct >= 75 ? "#38a169" : pct >= 65 ? "#d69e2e" : "#e53e3e");
   return (
@@ -41,9 +59,10 @@ function StatCard({ label, value, sub, color }) {
   );
 }
 
-function SubjectRow({ subject }) {
+function SubjectRow({ subject, bonusPct, onApplyBonus }) {
   const { subjectCode, subjectName, prediction, remaining, dl, rawAttended, held } = subject;
   const color = RISK_COLOR[prediction.risk];
+
   return (
     <div className={styles.subjectRow} style={{ marginBottom: "24px", paddingBottom: "24px", borderBottom: "1px solid #e2e8f0" }}>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "10px", marginBottom: "20px", paddingBottom: "15px", borderBottom: "1px solid #edf2f7" }}>
@@ -60,8 +79,15 @@ function SubjectRow({ subject }) {
           {subjectCode}
         </div>
         <div className={styles.subjectName} style={{ fontWeight: "700", fontSize: "16px", color: "#1a202c", margin: "4px 0" }}>{subjectName}</div>
-        <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "36px" }}>
-          {prediction.currentPct}%
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
+          <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "36px" }}>
+            {prediction.currentPct}%
+          </div>
+          {bonusPct > 0 && prediction.bonusClasses > 0 && (
+            <div style={{ fontSize: "11px", color: "#6366f1", fontWeight: "600" }}>
+              {rawAttended} + {prediction.bonusClasses} bonus = {rawAttended + prediction.bonusClasses} effective classes
+            </div>
+          )}
         </div>
       </div>
 
@@ -100,7 +126,13 @@ export default function Home() {
   const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-12-11");
   const [holidays, setHolidays] = useState([
+    "2026-10-01",
     "2026-10-02",
+    "2026-10-05",
+    "2026-10-06",
+    "2026-10-07",
+    "2026-10-08",
+    "2026-10-09",
     "2026-10-20",
     "2026-10-26",
     "2026-11-07",
@@ -124,6 +156,7 @@ export default function Home() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState("");
   const [loadingStep, setLoadingStep] = useState(0);
+  const [bonusPct, setBonusPct] = useState(0);
 
   const loadingMessages = [
     "Connecting securely to UMS portal...",
@@ -135,19 +168,46 @@ export default function Home() {
     const savedKey = localStorage.getItem("lpu_2captcha_key");
     if (savedKey) setTwoCaptchaKey(savedKey);
 
+    const savedBonus = localStorage.getItem("lpu_bonus_pct");
+    if (savedBonus !== null) setBonusPct(Number(savedBonus));
+
     const savedEndDate = localStorage.getItem("lpu_sem_end_date");
     if (savedEndDate) setEndDate(savedEndDate);
 
     const savedHolidays = localStorage.getItem("lpu_holidays");
+    const WEEKEND_DATES = new Set(["2026-10-03", "2026-10-04", "2026-11-25"]);
     if (savedHolidays) {
       try {
-        setHolidays(JSON.parse(savedHolidays));
+        const parsed = JSON.parse(savedHolidays);
+        const midterms = [
+          "2026-10-01",
+          "2026-10-02",
+          "2026-10-05",
+          "2026-10-06",
+          "2026-10-07",
+          "2026-10-08",
+          "2026-10-09"
+        ];
+        const cleaned = parsed.filter(d => !WEEKEND_DATES.has(d));
+        const midtermsAdded = localStorage.getItem("lpu_midterms_added");
+        const updated = Array.from(new Set([...cleaned, ...midterms])).sort();
+        setHolidays(updated);
+        localStorage.setItem("lpu_holidays", JSON.stringify(updated));
+        if (!midtermsAdded) {
+          localStorage.setItem("lpu_midterms_added", "true");
+        }
       } catch (e) {
         console.error("Failed to parse holidays", e);
       }
     } else {
-      localStorage.setItem("lpu_holidays", JSON.stringify([
+      const initialHolidays = [
+        "2026-10-01",
         "2026-10-02",
+        "2026-10-05",
+        "2026-10-06",
+        "2026-10-07",
+        "2026-10-08",
+        "2026-10-09",
         "2026-10-20",
         "2026-10-26",
         "2026-11-07",
@@ -156,7 +216,9 @@ export default function Home() {
         "2026-11-10",
         "2026-11-24",
         "2026-12-25"
-      ]));
+      ];
+      localStorage.setItem("lpu_holidays", JSON.stringify(initialHolidays));
+      localStorage.setItem("lpu_midterms_added", "true");
     }
 
     async function checkServerKey() {
@@ -298,10 +360,16 @@ export default function Home() {
     return data;
   }, [dailySchedule, endDate, holidays]);
 
+  const handleBonusChange = (val) => {
+    const clamped = Math.min(10, Math.max(0, Number(val)));
+    setBonusPct(clamped);
+    localStorage.setItem("lpu_bonus_pct", String(clamped));
+  };
+
   const dashboard = useMemo(() => {
     if (detailData.length === 0) return null;
-    return buildDashboard(detailData, remainingData);
-  }, [detailData, remainingData]);
+    return buildDashboard(detailData, remainingData, bonusPct);
+  }, [detailData, remainingData, bonusPct]);
 
   const renderAttendancePredictor = () => {
     if (loading) return <div className={styles.centered}><div className={styles.spinner} /><p>Connecting...</p></div>;
@@ -453,26 +521,35 @@ export default function Home() {
           </div>
 
           {holidays.length > 0 ? (
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {holidays.map(h => {
-                const formattedDate = new Date(h).toLocaleDateString('en-US', {
+                const dateObj = new Date(h + 'T00:00:00');
+                const formattedDate = dateObj.toLocaleDateString('en-US', {
+                  weekday: 'short',
                   month: 'short',
                   day: 'numeric',
                   year: 'numeric'
                 });
+                const label = HOLIDAY_LABELS[h];
                 return (
                   <div key={h} style={{
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '6px',
-                    background: '#edf2f7',
-                    padding: '6px 12px',
-                    borderRadius: '20px',
-                    fontSize: '12px',
-                    fontWeight: '600',
-                    color: '#4a5568'
+                    justifyContent: 'space-between',
+                    gap: '10px',
+                    background: '#f8fafc',
+                    border: '1px solid #e2e8f0',
+                    padding: '8px 14px',
+                    borderRadius: '10px',
                   }}>
-                    <span>{formattedDate}</span>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b' }}>{formattedDate}</span>
+                      {label && (
+                        <span style={{ fontSize: '11px', fontWeight: '600', color: '#6366f1', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                          {label}
+                        </span>
+                      )}
+                    </div>
                     <button
                       onClick={() => removeHoliday(h)}
                       style={{
@@ -480,10 +557,11 @@ export default function Home() {
                         background: 'transparent',
                         color: '#a0aec0',
                         cursor: 'pointer',
-                        padding: '0 2px',
-                        fontSize: '14px',
+                        padding: '0 4px',
+                        fontSize: '16px',
                         fontWeight: 'bold',
-                        lineHeight: 1
+                        lineHeight: 1,
+                        flexShrink: 0
                       }}
                     >
                       ✕
@@ -499,10 +577,86 @@ export default function Home() {
           )}
         </div>
   
+        <div className={styles.card} style={{ padding: '20px' }}>
+          <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>Attendance Bonus</div>
+          <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '20px' }}>Apply only if you have attended classes in the first week of the semester</div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '20px', marginBottom: '20px' }}>
+            <button
+              onClick={() => handleBonusChange(bonusPct - 1)}
+              disabled={bonusPct === 0}
+              style={{
+                width: '44px', height: '44px', borderRadius: '50%',
+                border: '2px solid #e2e8f0', background: bonusPct === 0 ? '#f8fafc' : 'white',
+                fontSize: '22px', fontWeight: '300', color: bonusPct === 0 ? '#cbd5e0' : '#4338ca',
+                cursor: bonusPct === 0 ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.15s', boxShadow: bonusPct === 0 ? 'none' : '0 2px 8px rgba(67,56,202,0.15)'
+              }}
+            >−</button>
+
+            <div style={{ textAlign: 'center', minWidth: '80px' }}>
+              <div style={{
+                fontSize: '48px', fontWeight: '900', lineHeight: 1,
+                color: bonusPct === 0 ? '#cbd5e0' : '#4338ca',
+                transition: 'color 0.2s'
+              }}>{bonusPct}<span style={{ fontSize: '24px', fontWeight: '700' }}>%</span></div>
+              <div style={{ fontSize: '11px', color: '#94a3b8', marginTop: '4px', fontWeight: '600' }}>
+                {bonusPct === 0 ? 'No bonus' : `+${Math.round(((subjects[0]?.remaining ?? 0) + (subjects[0]?.held ?? 0)) * bonusPct / 100)} cls/subject`}
+              </div>
+            </div>
+
+            <button
+              onClick={() => handleBonusChange(bonusPct + 1)}
+              disabled={bonusPct === 10}
+              style={{
+                width: '44px', height: '44px', borderRadius: '50%',
+                border: '2px solid #e2e8f0', background: bonusPct === 10 ? '#f8fafc' : 'white',
+                fontSize: '22px', fontWeight: '300', color: bonusPct === 10 ? '#cbd5e0' : '#4338ca',
+                cursor: bonusPct === 10 ? 'not-allowed' : 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                transition: 'all 0.15s', boxShadow: bonusPct === 10 ? 'none' : '0 2px 8px rgba(67,56,202,0.15)'
+              }}
+            >+</button>
+          </div>
+
+          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center' }}>
+            {[0, 2, 5, 8, 10].map(v => (
+              <button
+                key={v}
+                onClick={() => handleBonusChange(v)}
+                style={{
+                  flex: 1, padding: '8px 0',
+                  borderRadius: '10px', border: 'none',
+                  background: bonusPct === v
+                    ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                    : '#f1f5f9',
+                  color: bonusPct === v ? 'white' : '#64748b',
+                  fontSize: '13px', fontWeight: '700',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s',
+                  boxShadow: bonusPct === v ? '0 4px 10px rgba(118,75,162,0.3)' : 'none'
+                }}
+              >{v === 0 ? 'Off' : `${v}%`}</button>
+            ))}
+          </div>
+
+          {bonusPct > 5 && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', padding: '10px 14px', background: '#f0fdf4', border: '1px solid #86efac', borderRadius: '10px' }}>
+              <span style={{ fontSize: '15px' }}>💡</span>
+              <span style={{ fontSize: '12px', fontWeight: '600', color: '#15803d' }}>The bonus depends on the first week’s classes. If you attend all classes held that week, you may get 5% or 10% bonus depending on the ratio to the regular timetable. For safe-bunk calculations, assume only 5% bonus, since not everyone gets 10%.</span>
+              <button
+                onClick={() => handleBonusChange(5)}
+                style={{ marginLeft: 'auto', background: '#16a34a', color: 'white', border: 'none', padding: '5px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', whiteSpace: 'nowrap' }}
+              >Use 5%</button>
+            </div>
+          )}
+        </div>
+
         <div className={styles.card}>
           <div className={styles.subjectList}>
             {subjects.map((s) => (
-              <SubjectRow key={s.subjectCode} subject={s} />
+              <SubjectRow key={s.subjectCode} subject={s} bonusPct={bonusPct} onApplyBonus={() => handleBonusChange(5)} />
             ))}
           </div>
         </div>

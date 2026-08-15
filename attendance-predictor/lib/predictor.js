@@ -1,32 +1,33 @@
 const MIN_THRESHOLD = 75;
 
-export function predictSubject(held, attended, remaining) {
-  const currentPct = held === 0 ? 0 : (attended / held) * 100;
+export function predictSubject(held, attended, remaining, bonusPct = 0) {
   const totalClasses = held + remaining;
+  const bonusClasses = Math.round(totalClasses * bonusPct / 100);
+  const effectiveAttended = attended + bonusClasses;
 
-  const classesNeededRaw = MIN_THRESHOLD / 100 * totalClasses - attended;
+  const rawPct = held === 0 ? 0 : (attended / held) * 100;
+  const currentPct = held === 0 ? 0 : Math.min(100, (effectiveAttended / held) * 100);
+
+  const classesNeededRaw = (MIN_THRESHOLD / 100) * totalClasses - effectiveAttended;
   const classesNeededBase = Math.max(0, Math.ceil(classesNeededRaw));
   const classesNeeded = classesNeededBase > remaining ? "Not possible" : classesNeededBase;
 
-  const classesNeeded90Raw = (90 / 100) * totalClasses - attended;
+  const classesNeeded90Raw = (90 / 100) * totalClasses - effectiveAttended;
   const classesNeeded90Base = Math.max(0, Math.ceil(classesNeeded90Raw));
   const classesNeeded90 = classesNeeded90Base > remaining ? "Not possible" : classesNeeded90Base;
 
-  const maxBunkableRaw =
-    attended + remaining - (MIN_THRESHOLD / 100) * totalClasses;
+  const maxBunkableRaw = effectiveAttended + remaining - (MIN_THRESHOLD / 100) * totalClasses;
   const maxBunkable = Math.min(remaining, Math.max(0, Math.floor(maxBunkableRaw)));
 
   const currentRate = held === 0 ? 0 : attended / held;
-  const projectedAttended = attended + Math.round(currentRate * remaining);
-  const forecastPct =
-    totalClasses === 0
-      ? 0
-      : parseFloat(((projectedAttended / totalClasses) * 100).toFixed(1));
+  const projectedEffective = effectiveAttended + Math.round(currentRate * remaining);
+  const forecastPct = totalClasses === 0
+    ? 0
+    : parseFloat(Math.min(100, (projectedEffective / totalClasses) * 100).toFixed(1));
 
-  const maxPossiblePct =
-    totalClasses === 0
-      ? 0
-      : parseFloat((((attended + remaining) / totalClasses) * 100).toFixed(1));
+  const maxPossiblePct = totalClasses === 0
+    ? 0
+    : parseFloat(Math.min(100, ((effectiveAttended + remaining) / totalClasses) * 100).toFixed(1));
 
   const risk =
     currentPct < 60
@@ -41,6 +42,8 @@ export function predictSubject(held, attended, remaining) {
 
   return {
     currentPct: parseFloat(currentPct.toFixed(1)),
+    rawPct: parseFloat(rawPct.toFixed(1)),
+    bonusClasses,
     forecastPct,
     maxPossiblePct,
     classesNeeded,
@@ -52,10 +55,10 @@ export function predictSubject(held, attended, remaining) {
   };
 }
 
-export function buildDashboard(subjects, remainingClasses) {
+export function buildDashboard(subjects, remainingClasses, bonusPct = 0) {
   const subjectPredictions = subjects.map((s) => {
     const remaining = remainingClasses[s.subjectCode] ?? 0;
-    const prediction = predictSubject(s.held, s.attended, remaining);
+    const prediction = predictSubject(s.held, s.attended, remaining, bonusPct);
     return { ...s, remaining, prediction };
   });
 
@@ -69,9 +72,9 @@ export function buildDashboard(subjects, remainingClasses) {
   const overallPrediction = predictSubject(
     totalHeld,
     totalAttended,
-    totalRemaining
+    totalRemaining,
+    bonusPct
   );
-
 
   const worstRisk = subjectPredictions.reduce((worst, s) => {
     const order = { critical: 3, high: 2, medium: 1, safe: 0 };
@@ -81,10 +84,8 @@ export function buildDashboard(subjects, remainingClasses) {
   return {
     overall: {
       ...overallPrediction,
-      currentPct: totalHeld === 0 ? 0 : parseFloat(((totalAttended / totalHeld) * 100).toFixed(1)),
       detainRisk: worstRisk,
     },
     subjects: subjectPredictions,
   };
 }
-
