@@ -2,11 +2,17 @@ const MIN_THRESHOLD = 75;
 
 export function predictSubject(held, attended, remaining, bonusPct = 0) {
   const totalClasses = held + remaining;
-  const bonusClasses = Math.round(totalClasses * bonusPct / 100);
-  const effectiveAttended = attended + bonusClasses;
+  
+  // Current bonus classes based on classes held so far
+  const bonusClasses = held === 0 ? 0 : Math.round((held * bonusPct) / 100);
+  const effectiveAttendedCurrent = attended + bonusClasses;
+
+  // Semester bonus classes based on total classes in semester
+  const semesterBonusClasses = totalClasses === 0 ? 0 : Math.round((totalClasses * bonusPct) / 100);
+  const effectiveAttended = attended + semesterBonusClasses;
 
   const rawPct = held === 0 ? 0 : (attended / held) * 100;
-  const currentPct = held === 0 ? 0 : Math.min(100, (effectiveAttended / held) * 100);
+  const currentPct = held === 0 ? 0 : Math.min(100, (effectiveAttendedCurrent / held) * 100);
 
   const classesNeededRaw = (MIN_THRESHOLD / 100) * totalClasses - effectiveAttended;
   const classesNeededBase = Math.max(0, Math.ceil(classesNeededRaw));
@@ -44,6 +50,7 @@ export function predictSubject(held, attended, remaining, bonusPct = 0) {
     currentPct: parseFloat(currentPct.toFixed(1)),
     rawPct: parseFloat(rawPct.toFixed(1)),
     bonusClasses,
+    semesterBonusClasses,
     forecastPct,
     maxPossiblePct,
     classesNeeded,

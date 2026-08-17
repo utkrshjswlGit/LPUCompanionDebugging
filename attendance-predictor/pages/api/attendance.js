@@ -100,7 +100,7 @@ export default async function handler(req, res) {
           const held = parseInt(heldStr, 10) || 0;
           const rawAttended = parseInt(attendedStr, 10) || 0;
           
-          const attended = rawAttended + dl;
+          const attended = Math.min(held, rawAttended + dl);
           
           detail.push({
             subjectCode,
