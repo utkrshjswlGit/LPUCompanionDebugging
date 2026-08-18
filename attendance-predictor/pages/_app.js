@@ -6,7 +6,9 @@ function MyApp({ Component, pageProps }) {
   return (
     <>
       <Head>
-        <link rel="icon" href="/favicon.jpg" />
+        <link rel="icon" type="image/jpeg" href="/favicon.jpg" />
+        <link rel="apple-touch-icon" href="/favicon.jpg" />
+        <meta name="theme-color" content="#1e2835" />
         <title>LPU Companion</title>
       </Head>
       <Component {...pageProps} />
