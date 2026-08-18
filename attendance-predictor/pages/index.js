@@ -379,7 +379,12 @@ export default function Home() {
       return (
         <div className={styles.loginContainer} style={{ minHeight: 'auto', padding: '20px 0' }}>
           <div className={styles.loginHeader}>
-            <h1 className={styles.loginTitle}>Attendance Predictor</h1>
+            <h1 className={styles.loginTitle} style={{ fontSize: '24px' }}>
+              Attendance Predictor
+              <span style={{ display: 'block', fontSize: '18px', fontWeight: '600', color: '#718096', marginTop: '4px' }}>
+                and CGPA Planner
+              </span>
+            </h1>
             <p className={styles.loginSubtitle}>Login to sync live attendance</p>
           </div>
   
@@ -457,7 +462,7 @@ export default function Home() {
       <div style={{ minHeight: 'auto', padding: '0' }}>
         <div className={styles.header}>
           <div>
-            <h1 className={styles.title}>LPU Companion</h1>
+            <h1 className={styles.title}>Plan Your Path</h1>
             <div className={styles.subtitle}>{studentInfo?.studentName} | {studentInfo?.regNo}</div>
           </div>
           <button
