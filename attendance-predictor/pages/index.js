@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from "react";
 import { buildDashboard } from "../lib/predictor";
-import CgpaCalculator from "../components/CgpaCalculator";
+import CgpaPlanner from "../components/CgpaPlanner";
 import styles from "../styles/Home.module.css";
 
 const RISK_COLOR = {
@@ -80,6 +80,7 @@ function SubjectRow({ subject, bonusPct, onApplyBonus }) {
         </div>
         <div className={styles.subjectName} style={{ fontWeight: "700", fontSize: "16px", color: "#1a202c", margin: "4px 0" }}>{subjectName}</div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
+          <div style={{ fontSize: '10px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Current</div>
           <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "36px" }}>
             {prediction.currentPct}%
           </div>
@@ -148,6 +149,7 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [hasToken, setHasToken] = useState(true);
   const [lastSynced, setLastSynced] = useState(null);
+  const [cgpaInfo, setCgpaInfo] = useState(null);
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -168,8 +170,7 @@ export default function Home() {
     const savedKey = localStorage.getItem("lpu_2captcha_key");
     if (savedKey) setTwoCaptchaKey(savedKey);
 
-    const savedBonus = localStorage.getItem("lpu_bonus_pct");
-    if (savedBonus !== null) setBonusPct(Number(savedBonus));
+
 
     const savedEndDate = localStorage.getItem("lpu_sem_end_date");
     if (savedEndDate) setEndDate(savedEndDate);
@@ -313,10 +314,11 @@ export default function Home() {
       }
       if (!res.ok) throw new Error(`API returned ${res.status}`);
 
-      const { detail, summary, dailySchedule: ds } = await res.json();
+      const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = await res.json();
       setDetailData(detail);
       setDailySchedule(ds || {});
       setStudentInfo(summary);
+      if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
       setLastSynced(new Date());
 
     } catch (e) {
@@ -363,7 +365,6 @@ export default function Home() {
   const handleBonusChange = (val) => {
     const clamped = Math.min(10, Math.max(0, Number(val)));
     setBonusPct(clamped);
-    localStorage.setItem("lpu_bonus_pct", String(clamped));
   };
 
   const dashboard = useMemo(() => {
@@ -385,7 +386,7 @@ export default function Home() {
           <div className={styles.loginCard}>
             {loginError && (
               <div style={{ background: '#fff5f5', color: '#e53e3e', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: '600', border: '1px solid #fed7d7', textAlign: 'left' }}>
-                ⚠ {loginError}
+                {loginError}
               </div>
             )}
   
@@ -438,9 +439,8 @@ export default function Home() {
                 </button>
                 
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginTop: '12px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <span style={{ fontSize: '14px', marginTop: '2px' }}>🔒</span>
                   <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
-                    <span style={{ fontWeight: '600', color: '#475569' }}>Security & Privacy:</span> We do not store your credentials. They are used to fetch the legal data from the UMS and known to you only. I tried to keep the prediction accurate but the accuracy can change varying to different sections.
+                    <span style={{ fontWeight: '600', color: '#475569' }}>Privacy:</span> Credentials are only used locally to fetch your data and are never stored.
                   </div>
                 </div>
               </form>
@@ -454,16 +454,49 @@ export default function Home() {
     const { overall, subjects } = dashboard;
   
     return (
-      <div className={styles.page} style={{ minHeight: 'auto', padding: '0' }}>
+      <div style={{ minHeight: 'auto', padding: '0' }}>
         <div className={styles.header}>
           <div>
-            <h1 className={styles.title}>Attendance Predictor</h1>
+            <h1 className={styles.title}>LPU Companion</h1>
             <div className={styles.subtitle}>{studentInfo?.studentName} | {studentInfo?.regNo}</div>
           </div>
-          <button onClick={() => { localStorage.removeItem("lpu_token"); setHasToken(false); }} className={styles.signOutBtn}>Sign Out</button>
+          <button
+            onClick={() => { localStorage.removeItem("lpu_token"); localStorage.removeItem("lpu_bonus_pct"); setBonusPct(0); setHasToken(false); setActiveTab('attendance'); }}
+            className={styles.signOutBtn}
+          >Sign Out</button>
         </div>
-  
-        <div className={styles.card}>
+
+        <div style={{ display: 'flex', gap: '8px', background: '#edf2f7', padding: '4px', borderRadius: '10px', marginBottom: '20px' }}>
+          <button
+            onClick={() => setActiveTab('attendance')}
+            style={{
+              flex: 1, padding: '10px 16px', borderRadius: '8px', border: 'none',
+              background: activeTab === 'attendance' ? 'white' : 'transparent',
+              color: activeTab === 'attendance' ? '#2d3748' : '#718096',
+              fontWeight: '700', fontSize: '14px', cursor: 'pointer',
+              boxShadow: activeTab === 'attendance' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+              transition: 'all 0.2s',
+            }}
+          >Attendance Predictor</button>
+          <button
+            onClick={() => setActiveTab('cgpa')}
+            style={{
+              flex: 1, padding: '10px 16px', borderRadius: '8px', border: 'none',
+              background: activeTab === 'cgpa' ? 'white' : 'transparent',
+              color: activeTab === 'cgpa' ? '#2d3748' : '#718096',
+              fontWeight: '700', fontSize: '14px', cursor: 'pointer',
+              boxShadow: activeTab === 'cgpa' ? '0 1px 3px rgba(0,0,0,0.1)' : 'none',
+              transition: 'all 0.2s',
+            }}
+          >CGPA Planner</button>
+        </div>
+
+        {activeTab === 'cgpa' ? (
+          <CgpaPlanner cgpaInfo={cgpaInfo} studentInfo={studentInfo} />
+        ) : (
+          <>
+            <div className={styles.card} style={{ textAlign: 'center' }}>
+          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>Overall Attendance</div>
           <div className={styles.bigPct} style={{ color: RISK_COLOR[overall.risk] }}>{overall.currentPct}%</div>
           <ProgressBar pct={overall.currentPct} />
         </div>
@@ -650,8 +683,7 @@ export default function Home() {
 
           {bonusPct > 5 && (
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '14px', padding: '10px 14px', background: '#f0fdf4', border: '1px solid #86efac', borderRadius: '10px' }}>
-              <span style={{ fontSize: '15px' }}>💡</span>
-              <span style={{ fontSize: '12px', fontWeight: '600', color: '#15803d' }}>The bonus depends on the first week’s classes. If you attend all classes held that week, you may get 5% or 10% bonus depending on the ratio to the regular timetable. For safe-bunk calculations, assume only 5% bonus, since not everyone gets 10%.</span>
+              <span style={{ fontSize: '12px', fontWeight: '600', color: '#15803d' }}>Note: 10% bonus is rare. Consider using 5% for safer bunk calculations.</span>
               <button
                 onClick={() => handleBonusChange(5)}
                 style={{ marginLeft: 'auto', background: '#16a34a', color: 'white', border: 'none', padding: '5px 12px', borderRadius: '6px', fontSize: '12px', fontWeight: '700', cursor: 'pointer', whiteSpace: 'nowrap' }}
@@ -667,6 +699,8 @@ export default function Home() {
             ))}
           </div>
         </div>
+          </>
+        )}
       </div>
     );
   };
@@ -677,24 +711,10 @@ export default function Home() {
         <div className={styles.globalBrand}>
           LPU Companion
         </div>
-        <div className={styles.tabsContainer}>
-          <button 
-            className={`${styles.tabBtn} ${activeTab === 'cgpa' ? styles.activeTab : ''}`}
-            onClick={() => setActiveTab('cgpa')}
-          >
-            CGPA Calculator
-          </button>
-          <button 
-            className={`${styles.tabBtn} ${activeTab === 'attendance' ? styles.activeTab : ''}`}
-            onClick={() => setActiveTab('attendance')}
-          >
-            Attendance Predictor
-          </button>
-        </div>
       </header>
 
       <main className={styles.globalMainContent}>
-        {activeTab === 'cgpa' ? <CgpaCalculator /> : renderAttendancePredictor()}
+        {renderAttendancePredictor()}
       </main>
       
       <footer className={styles.globalFooter}>

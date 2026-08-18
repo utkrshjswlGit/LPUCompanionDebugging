@@ -127,6 +127,8 @@ export default async function handler(req, res) {
     let regNo = "";
     let program = "";
     let rawBasicInfo = null;
+    let currentCgpa = null;
+    let currentSemester = null;
 
     try {
       const basicInfo = await fetchFromUniversity("StudentDashboard.aspx/GetStudentBasicInformation", token);
@@ -140,6 +142,63 @@ export default async function handler(req, res) {
         studentName = info.StudentName || info.Name || info.name || "";
         regNo = info.Registrationnumber || info.RegistrationNumber || info.RegistrationNo || info.RegNo || info.regNo || info.RollNo || "";
         program = info.Program || info.ProgramName || info.programme || "";
+
+
+        const rawCgpa = info.CGPA ?? info.cgpa ?? info.CumulativeCGPA ?? info.Cgpa ?? info.TotalCGPA ?? info.cGPA ?? info.GPA ?? null;
+        const rawSem  = info.CurrentSemester ?? info.Semester ?? info.SemesterNo ?? info.SemNo ?? info.semNo ?? info.SEM ?? info.CurrentSem ?? null;
+        if (rawCgpa !== null && rawCgpa !== '') currentCgpa = parseFloat(rawCgpa);
+        if (rawSem  !== null && rawSem  !== '') currentSemester = parseInt(rawSem, 10);
+
+
+        if (currentSemester === null) {
+          const regNoVal  = String(info.Registrationnumber || info.RegistrationNumber || "");
+          const sectionVal = String(info.Section || "");
+          const rollNoVal  = String(info.RollNumber || "");
+          console.log(`[CGPA Debug] Registrationnumber: "${regNoVal}", Section: "${sectionVal}", RollNumber: "${rollNoVal}"`);
+
+          let batchYear = null;
+
+
+          const numReg = regNoVal.replace(/\D/g, "");
+          if (numReg.length >= 5) {
+            const candidate = parseInt(numReg.slice(3, 5), 10) + 2000;
+            if (candidate >= 2015 && candidate <= new Date().getFullYear()) batchYear = candidate;
+          }
+
+
+          if (!batchYear) {
+            const secMatch = sectionVal.match(/^[A-Z](\d{2})[A-Z]/i);
+            if (secMatch) {
+              const candidate = parseInt(secMatch[1], 10) + 2000;
+              if (candidate >= 2015 && candidate <= new Date().getFullYear()) batchYear = candidate;
+            }
+          }
+
+
+          if (!batchYear) {
+            const anyMatch = rollNoVal.match(/(2[0-9])/);
+            if (anyMatch) {
+              const candidate = parseInt(anyMatch[1], 10) + 2000;
+              if (candidate >= 2015 && candidate <= new Date().getFullYear()) batchYear = candidate;
+            }
+          }
+
+          if (batchYear) {
+            const now = new Date();
+            const yearsElapsed = now.getFullYear() - batchYear;
+
+            const inferredSem = now.getMonth() >= 7
+              ? yearsElapsed * 2 + 1
+              : yearsElapsed * 2;
+            currentSemester = Math.max(1, inferredSem);
+            console.log(`[CGPA Info] Inferred semester from batchYear=${batchYear}: Semester ${currentSemester}`);
+          } else {
+            console.log(`[CGPA Info] Could not infer semester — no usable year found`);
+          }
+        }
+
+        console.log(`[CGPA Info] rawCgpa=${rawCgpa} → ${currentCgpa}, rawSem=${rawSem} → ${currentSemester}`);
+        console.log(`[CGPA Debug] Full info keys:`, Object.keys(info));
       }
     } catch (e) {
       console.error("Basic info fetch error:", e.message);
@@ -172,6 +231,31 @@ export default async function handler(req, res) {
       }
 
       if (timetableHtml) {
+
+        if (currentSemester === null) {
+
+          const termPatterns = [
+            /[Tt]erm\s*(?:Id|ID|No|no)?\s*[=:]\s*"?(\d+)"?/,
+            /[Ss]emester\s*[=:No]*\s*"?(\d+)"?/,
+            /"[Tt]erm[Ii]d"\s*:\s*(\d+)/,
+            /TermId=(\d+)/,
+            /termid=(\d+)/i,
+            /[Ss]em(?:ester)?\s*(?:No\.?|Number|#)?\s*:?\s*(\d+)/,
+            /CurrentTerm\s*=\s*(\d+)/i,
+            /value="(\d+)"[^>]*selected/i,
+          ];
+          for (const pattern of termPatterns) {
+            const m = timetableHtml.match(pattern);
+            if (m) {
+              const candidate = parseInt(m[1], 10);
+              if (candidate >= 1 && candidate <= 12) {
+                currentSemester = candidate;
+                console.log(`[CGPA Info] Extracted semester ${currentSemester} from timetable HTML (pattern: ${pattern})`);
+                break;
+              }
+            }
+          }
+        }
         const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
         const allTimetableCodes = new Set();
@@ -246,7 +330,13 @@ export default async function handler(req, res) {
       console.error("Timetable fetch error:", e.message);
     }
 
-    return res.status(200).json({ detail, summary, dailySchedule });
+    const cgpaInfo = {
+      currentCgpa:     (currentCgpa    !== null && !isNaN(currentCgpa))    ? currentCgpa    : null,
+      currentSemester: (currentSemester !== null && !isNaN(currentSemester)) ? currentSemester : null,
+      totalSemesters: 8,
+    };
+
+    return res.status(200).json({ detail, summary, dailySchedule, cgpaInfo });
   } catch (err) {
     console.error("Proxy error:", err.message);
     return res.status(502).json({ error: err.message });

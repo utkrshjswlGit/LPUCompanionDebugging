@@ -1,13 +1,13 @@
 const MIN_THRESHOLD = 75;
 
-export function predictSubject(held, attended, remaining, bonusPct = 0) {
+function predictSubject(held, attended, remaining, bonusPct = 0) {
   const totalClasses = held + remaining;
   
-  // Current bonus classes based on classes held so far
+
   const bonusClasses = held === 0 ? 0 : Math.round((held * bonusPct) / 100);
   const effectiveAttendedCurrent = attended + bonusClasses;
 
-  // Semester bonus classes based on total classes in semester
+
   const semesterBonusClasses = totalClasses === 0 ? 0 : Math.round((totalClasses * bonusPct) / 100);
   const effectiveAttended = attended + semesterBonusClasses;
 
