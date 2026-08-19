@@ -105,14 +105,22 @@ export default function CgpaPlanner({ cgpaInfo, studentInfo }) {
   }, [calc, recommended, currentSem]);
 
 
-  const trajectoryPct = useMemo(() => {
-    if (!hasInputs) return 30;
-    const cur = parseFloat(currentCgpa);
-    const tgt = parseFloat(targetCgpa);
-    const lo  = Math.min(cur, tgt) - 0.3;
-    const hi  = Math.max(cur, tgt) + 0.3;
-    return Math.max(5, Math.min(90, ((cur - lo) / (hi - lo)) * 100));
-  }, [currentCgpa, targetCgpa, hasInputs]);
+  const feasibility = useMemo(() => {
+    if (!hasInputs || !calc) return null;
+    if (calc.alreadyAchieved) return 100;
+    if (!calc.possible) return 0;
+    const req = calc.requiredAvg;
+    const score = Math.max(0, Math.min(100, ((10 - req) / (10 - 7.5)) * 100));
+    return Math.round(score);
+  }, [hasInputs, calc]);
+
+  const feasibilityMeta = useMemo(() => {
+    if (feasibility === null) return null;
+    if (feasibility >= 80) return { label: 'Easy',        barColor: 'linear-gradient(90deg, #22c55e, #16a34a)', badgeBg: '#dcfce7', badgeText: '#15803d', insightBg: '#f0fdf4', insightBorder: '#bbf7d0', insightText: '#15803d' };
+    if (feasibility >= 55) return { label: 'Manageable',  barColor: 'linear-gradient(90deg, #facc15, #f59e0b)', badgeBg: '#fef3c7', badgeText: '#92400e', insightBg: '#fffbeb', insightBorder: '#fcd34d', insightText: '#92400e' };
+    if (feasibility >= 25) return { label: 'Challenging', barColor: 'linear-gradient(90deg, #fb923c, #ea580c)', badgeBg: '#ffedd5', badgeText: '#c2410c', insightBg: '#fff7ed', insightBorder: '#fed7aa', insightText: '#c2410c' };
+    return                         { label: 'Very Hard',  barColor: 'linear-gradient(90deg, #f87171, #dc2626)', badgeBg: '#fee2e2', badgeText: '#991b1b', insightBg: '#fef2f2', insightBorder: '#fecaca', insightText: '#991b1b' };
+  }, [feasibility]);
 
 
   return (
@@ -281,51 +289,51 @@ export default function CgpaPlanner({ cgpaInfo, studentInfo }) {
               </div>
 
               
+              {feasibility !== null && feasibilityMeta && (
               <div style={CARD}>
-                <div style={LABEL}>Your Trajectory</div>
-                <div style={{ position: 'relative', paddingBottom: '12px', marginTop: '24px' }}>
-                  <div style={{ height: '8px', background: '#edf2f7', borderRadius: '4px', position: 'relative' }}>
-                    <div style={{
-                      height: '100%', width: `${trajectoryPct}%`,
-                      background: 'linear-gradient(90deg, #4f46e5 0%, #7c3aed 100%)',
-                      borderRadius: '4px', transition: 'width 0.6s ease',
-                    }} />
-                    <div style={{
-                      position: 'absolute', left: `${trajectoryPct}%`, top: '50%',
-                      transform: 'translate(-50%,-50%)',
-                      width: '20px', height: '20px', background: 'white',
-                      border: '3px solid #4f46e5', borderRadius: '50%',
-                      boxShadow: '0 2px 6px rgba(79,70,229,0.3)', zIndex: 2,
-                    }} />
-                    <div style={{
-                      position: 'absolute', right: 0, top: '50%',
-                      transform: 'translate(50%,-50%)',
-                      width: '20px', height: '20px',
-                      background: '#7c3aed',
-                      borderRadius: '50%', boxShadow: '0 2px 8px rgba(124,58,237,0.35)', zIndex: 2,
-                    }} />
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '14px' }}>
-                    <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '20px', fontWeight: '800', color: '#4f46e5', letterSpacing: '-0.5px' }}>{parseFloat(currentCgpa).toFixed(2)}</div>
-                      <div style={{ fontSize: '10px', color: '#a0aec0', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Current</div>
-                    </div>
-                    <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '20px', fontWeight: '800', color: '#7c3aed', letterSpacing: '-0.5px' }}>{parseFloat(targetCgpa).toFixed(1)}</div>
-                      <div style={{ fontSize: '10px', color: '#a0aec0', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Graduation</div>
-                    </div>
-                  </div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+                  <div style={LABEL}>How Easy Is Your Target?</div>
+                  <span style={{
+                    fontSize: '12px', fontWeight: '700',
+                    background: feasibilityMeta.badgeBg, color: feasibilityMeta.badgeText,
+                    borderRadius: '20px', padding: '3px 12px',
+                    letterSpacing: '0.3px',
+                  }}>{feasibilityMeta.label}</span>
                 </div>
-                <div style={{ background: '#f5f3ff', borderRadius: '10px', padding: '13px 15px', border: '1px solid #e9d5ff', marginTop: '14px' }}>
-                  <p style={{ margin: 0, fontSize: '13px', color: '#4338ca', lineHeight: 1.7, fontWeight: '500' }}>
-                    You are currently at <strong>{parseFloat(currentCgpa).toFixed(2)}</strong> with{' '}
-                    <strong>{calc.remainingSems}</strong> semester{calc.remainingSems !== 1 ? 's' : ''} remaining.
-                    Maintaining approximately <strong>{recommended}+ SGPA</strong> over your remaining semesters
-                    should bring you to your <strong>{parseFloat(targetCgpa).toFixed(1)}</strong> final CGPA target,
-                    assuming similar credit loads each semester.
+
+                <div style={{ position: 'relative', height: '10px', background: '#edf2f7', borderRadius: '5px', overflow: 'hidden' }}>
+                  <div style={{
+                    height: '100%',
+                    width: `${Math.max(4, feasibility)}%`,
+                    background: feasibilityMeta.barColor,
+                    borderRadius: '5px',
+                    transition: 'width 0.7s cubic-bezier(0.4,0,0.2,1)',
+                  }} />
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '6px' }}>
+                  <span style={{ fontSize: '10px', color: '#dc2626', fontWeight: '600' }}>Very Hard</span>
+                  <span style={{ fontSize: '10px', color: '#16a34a', fontWeight: '600' }}>Easy</span>
+                </div>
+
+                <div style={{ textAlign: 'center', margin: '10px 0 4px' }}>
+                  <span style={{ fontSize: '36px', fontWeight: '800', color: feasibilityMeta.badgeText, letterSpacing: '-1px' }}>{feasibility}</span>
+                  <span style={{ fontSize: '14px', color: '#a0aec0', fontWeight: '600' }}> / 100</span>
+                </div>
+
+                <div style={{ background: feasibilityMeta.insightBg, borderRadius: '10px', padding: '13px 15px', border: `1px solid ${feasibilityMeta.insightBorder}`, marginTop: '10px' }}>
+                  <p style={{ margin: 0, fontSize: '13px', color: feasibilityMeta.insightText, lineHeight: 1.7, fontWeight: '500' }}>
+                    You need a <strong>{recommended}+ SGPA</strong> each remaining semester to reach{' '}
+                    <strong>{parseFloat(targetCgpa).toFixed(1)}</strong> in{' '}
+                    <strong>{calc.remainingSems}</strong> semester{calc.remainingSems !== 1 ? 's' : ''}.{' '}
+                    {feasibility >= 80 && 'This is very achievable — stay consistent!'}
+                    {feasibility >= 55 && feasibility < 80 && 'This is doable with consistent effort each semester.'}
+                    {feasibility >= 25 && feasibility < 55 && 'This will require serious focus and strong performance every semester.'}
+                    {feasibility < 25 && 'This is a very steep climb — consider adjusting your target or plan for exceptional performance.'}
                   </p>
                 </div>
               </div>
+              )}
 
               
               {semPlan.length > 0 && (
