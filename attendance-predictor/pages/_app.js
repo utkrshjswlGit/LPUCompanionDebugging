@@ -4,7 +4,7 @@ import Head from 'next/head'
 
 const SITE_URL = 'https://lpucompanion.vercel.app';
 const SITE_NAME = 'LPU Companion';
-const DESCRIPTION = 'LPU Companion — Smart attendance tracking and CGPA planning for LPU students. Predict your attendance, plan safe bunks, and track your academic goals.';
+const DESCRIPTION = 'LPU Companion â€” Smart attendance tracking and CGPA planning for LPU students. Predict your attendance, plan safe bunks, and track your academic goals.';
 const OG_IMAGE = `${SITE_URL}/favicon.png`;
 
 const jsonLd = {

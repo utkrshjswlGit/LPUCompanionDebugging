@@ -59,7 +59,7 @@ function StatCard({ label, value, sub, color }) {
   );
 }
 
-function SubjectRow({ subject, bonusPct, onApplyBonus }) {
+function SubjectRow({ subject, bonusPct }) {
   const { subjectCode, subjectName, prediction, remaining, dl, rawAttended, held } = subject;
   const color = RISK_COLOR[prediction.risk];
 
@@ -145,10 +145,8 @@ export default function Home() {
   ]);
   const [newHolidayDate, setNewHolidayDate] = useState("");
   const [studentInfo, setStudentInfo] = useState(null);
-  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasToken, setHasToken] = useState(true);
-  const [lastSynced, setLastSynced] = useState(null);
   const [cgpaInfo, setCgpaInfo] = useState(null);
 
   const [username, setUsername] = useState("");
@@ -319,10 +317,9 @@ export default function Home() {
       setDailySchedule(ds || {});
       setStudentInfo(summary);
       if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
-      setLastSynced(new Date());
 
     } catch (e) {
-      setError(e.message);
+      console.error(e.message);
     } finally {
       setLoading(false);
     }
@@ -728,7 +725,7 @@ export default function Home() {
         <div className={styles.card}>
           <div className={styles.subjectList}>
             {subjects.map((s) => (
-              <SubjectRow key={s.subjectCode} subject={s} bonusPct={bonusPct} onApplyBonus={() => handleBonusChange(5)} />
+              <SubjectRow key={s.subjectCode} subject={s} bonusPct={bonusPct} />
             ))}
           </div>
         </div>

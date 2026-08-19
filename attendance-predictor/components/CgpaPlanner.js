@@ -44,7 +44,7 @@ const GUIDANCE = [
 ];
 
 
-export default function CgpaPlanner({ cgpaInfo, studentInfo }) {
+export default function CgpaPlanner({ cgpaInfo }) {
   const [currentCgpa, setCurrentCgpa] = useState('');
   const [currentSem,  setCurrentSem]  = useState('');
   const [totalSems,   setTotalSems]   = useState(8);
@@ -57,7 +57,6 @@ export default function CgpaPlanner({ cgpaInfo, studentInfo }) {
     if (cgpaInfo?.totalSemesters  != null) setTotalSems(cgpaInfo.totalSemesters);
   }, [cgpaInfo]);
 
-  const isDataFromUMS = cgpaInfo?.currentCgpa != null;
 
   const hasInputs = currentCgpa !== '' && currentSem !== '' && targetCgpa !== null
     && parseFloat(currentCgpa) >= 0 && parseInt(currentSem) >= 1;

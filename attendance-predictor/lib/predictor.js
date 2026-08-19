@@ -11,7 +11,6 @@ function predictSubject(held, attended, remaining, bonusPct = 0) {
   const semesterBonusClasses = totalClasses === 0 ? 0 : Math.round((totalClasses * bonusPct) / 100);
   const effectiveAttended = attended + semesterBonusClasses;
 
-  const rawPct = held === 0 ? 0 : (attended / held) * 100;
   const currentPct = held === 0 ? 0 : Math.min(100, (effectiveAttendedCurrent / held) * 100);
 
   const classesNeededRaw = (MIN_THRESHOLD / 100) * totalClasses - effectiveAttended;
@@ -44,19 +43,13 @@ function predictSubject(held, attended, remaining, bonusPct = 0) {
       ? "medium"
       : "safe";
 
-  const consecutiveNeeded = Math.min(classesNeededBase, remaining);
-
   return {
     currentPct: parseFloat(currentPct.toFixed(1)),
-    rawPct: parseFloat(rawPct.toFixed(1)),
-    bonusClasses,
-    semesterBonusClasses,
     forecastPct,
     maxPossiblePct,
     classesNeeded,
     classesNeeded90,
     maxBunkable,
-    consecutiveNeeded,
     risk,
     canRecover: classesNeededBase <= remaining,
   };

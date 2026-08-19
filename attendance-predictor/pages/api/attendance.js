@@ -36,22 +36,6 @@ async function fetchFromUniversity(endpoint, cookieToken, bodyObj = {}) {
   return data;
 }
 
-async function fetchDashboardHTML(cookieToken) {
-  const url = `${UNIVERSITY_BASE_URL}/StudentDashboard.aspx`;
-  const res = await fetch(url, {
-    method: "GET",
-    headers: {
-      "Cookie": cookieToken.includes("=") ? cookieToken : `ASP.NET_SessionId=${cookieToken}`,
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      "Referer": "https://ums.lpu.in/lpuums/StudentDashboard.aspx"
-    },
-  });
-  if (!res.ok) {
-    throw new Error(`Dashboard GET error [${res.status}]`);
-  }
-  return await res.text();
-}
-
 export default async function handler(req, res) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
@@ -115,10 +99,6 @@ export default async function handler(req, res) {
       }
     }
 
-    detail.forEach(d => {
-      console.log(`${d.subjectCode}: Attended: ${d.attended}, Held: ${d.held} -> ${d.percentage}%`);
-    });
-
     const totalClassesHeld = detail.reduce((acc, d) => acc + d.held, 0);
     const totalClassesAttended = detail.reduce((acc, d) => acc + d.attended, 0);
     const overallAttendance = totalClassesHeld === 0 ? 0 : Math.round((totalClassesAttended / totalClassesHeld) * 100);
@@ -126,13 +106,11 @@ export default async function handler(req, res) {
     let studentName = "";
     let regNo = "";
     let program = "";
-    let rawBasicInfo = null;
     let currentCgpa = null;
     let currentSemester = null;
 
     try {
       const basicInfo = await fetchFromUniversity("StudentDashboard.aspx/GetStudentBasicInformation", token);
-      rawBasicInfo = basicInfo;
       
       let info = null;
       if (Array.isArray(basicInfo) && basicInfo.length > 0) info = basicInfo[0];
@@ -143,28 +121,23 @@ export default async function handler(req, res) {
         regNo = info.Registrationnumber || info.RegistrationNumber || info.RegistrationNo || info.RegNo || info.regNo || info.RollNo || "";
         program = info.Program || info.ProgramName || info.programme || "";
 
-
         const rawCgpa = info.CGPA ?? info.cgpa ?? info.CumulativeCGPA ?? info.Cgpa ?? info.TotalCGPA ?? info.cGPA ?? info.GPA ?? null;
         const rawSem  = info.CurrentSemester ?? info.Semester ?? info.SemesterNo ?? info.SemNo ?? info.semNo ?? info.SEM ?? info.CurrentSem ?? null;
         if (rawCgpa !== null && rawCgpa !== '') currentCgpa = parseFloat(rawCgpa);
         if (rawSem  !== null && rawSem  !== '') currentSemester = parseInt(rawSem, 10);
 
-
         if (currentSemester === null) {
           const regNoVal  = String(info.Registrationnumber || info.RegistrationNumber || "");
           const sectionVal = String(info.Section || "");
           const rollNoVal  = String(info.RollNumber || "");
-          console.log(`[CGPA Debug] Registrationnumber: "${regNoVal}", Section: "${sectionVal}", RollNumber: "${rollNoVal}"`);
 
           let batchYear = null;
-
 
           const numReg = regNoVal.replace(/\D/g, "");
           if (numReg.length >= 5) {
             const candidate = parseInt(numReg.slice(3, 5), 10) + 2000;
             if (candidate >= 2015 && candidate <= new Date().getFullYear()) batchYear = candidate;
           }
-
 
           if (!batchYear) {
             const secMatch = sectionVal.match(/^[A-Z](\d{2})[A-Z]/i);
@@ -173,7 +146,6 @@ export default async function handler(req, res) {
               if (candidate >= 2015 && candidate <= new Date().getFullYear()) batchYear = candidate;
             }
           }
-
 
           if (!batchYear) {
             const anyMatch = rollNoVal.match(/(2[0-9])/);
@@ -191,13 +163,10 @@ export default async function handler(req, res) {
               ? yearsElapsed * 2 + 1
               : yearsElapsed * 2;
             currentSemester = Math.max(1, inferredSem);
-            console.log(`[CGPA Info] Inferred semester from batchYear=${batchYear}: Semester ${currentSemester}`);
-          } else {
-            console.log(`[CGPA Info] Could not infer semester — no usable year found`);
-          }
-        }
 
-        console.log(`[CGPA Info] rawCgpa=${rawCgpa} → ${currentCgpa}, rawSem=${rawSem} → ${currentSemester}`);
+          } else {
+}
+        }
         console.log(`[CGPA Debug] Full info keys:`, Object.keys(info));
       }
     } catch (e) {
@@ -210,10 +179,8 @@ export default async function handler(req, res) {
       program,
       overallAttendance,
       totalClassesHeld,
-      totalClassesAttended,
-      rawBasicInfo
+      totalClassesAttended
     };
-
 
     const dailySchedule = {};
     try {
@@ -250,7 +217,6 @@ export default async function handler(req, res) {
               const candidate = parseInt(m[1], 10);
               if (candidate >= 1 && candidate <= 12) {
                 currentSemester = candidate;
-                console.log(`[CGPA Info] Extracted semester ${currentSemester} from timetable HTML (pattern: ${pattern})`);
                 break;
               }
             }
@@ -270,7 +236,7 @@ export default async function handler(req, res) {
         const enrolledCodes = new Set(detail.map(d => d.subjectCode));
         for (const code of allTimetableCodes) {
           if (!enrolledCodes.has(code)) {
-            console.log(`[Auto-inject] ${code} found in timetable but missing from attendance — adding with 0/0`);
+
             detail.push({
               subjectCode: code,
               subjectName: code,
@@ -319,11 +285,6 @@ export default async function handler(req, res) {
               dailySchedule[code][dayKey]++;
             }
           }
-        }
-
-        for (const dayKey of ["mon","tue","wed","thu","fri","sat","sun"]) {
-          const daySummary = detail.map(d => `${d.subjectCode}:${dailySchedule[d.subjectCode]?.[dayKey]??0}`).join(", ");
-          console.log(`[Timetable ${dayKey}]: ${daySummary}`);
         }
       }
     } catch (e) {
