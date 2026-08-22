@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState, useMemo, useRef } from "react";
 import { buildDashboard } from "../lib/predictor";
 import CgpaPlanner from "../components/CgpaPlanner";
 import styles from "../styles/Home.module.css";
@@ -126,24 +126,18 @@ export default function Home() {
   const [detailData, setDetailData] = useState([]);
   const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-12-11");
-  const [holidays, setHolidays] = useState([
-    "2026-10-01",
-    "2026-10-02",
-    "2026-10-05",
-    "2026-10-06",
-    "2026-10-07",
-    "2026-10-08",
-    "2026-10-09",
-    "2026-10-20",
-    "2026-10-26",
-    "2026-11-07",
-    "2026-11-08",
-    "2026-11-09",
-    "2026-11-10",
-    "2026-11-24",
-    "2026-12-25"
-  ]);
+
+  const PRESET_HOLIDAYS = [
+    "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06",
+    "2026-10-07", "2026-10-08", "2026-10-09",
+    "2026-10-20", "2026-10-26",
+    "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10",
+    "2026-11-24", "2026-12-25"
+  ].map(d => ({ date: d, manual: false }));
+
+  const [holidays, setHolidays] = useState(PRESET_HOLIDAYS);
   const [newHolidayDate, setNewHolidayDate] = useState("");
+
   const [studentInfo, setStudentInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [hasToken, setHasToken] = useState(true);
@@ -173,52 +167,37 @@ export default function Home() {
     const savedEndDate = localStorage.getItem("lpu_sem_end_date");
     if (savedEndDate) setEndDate(savedEndDate);
 
-    const savedHolidays = localStorage.getItem("lpu_holidays");
-    const WEEKEND_DATES = new Set(["2026-10-03", "2026-10-04", "2026-11-25"]);
+
+
+    const regNo = localStorage.getItem("lpu_reg_no") || "shared";
+    const HOLIDAY_KEY = `lpu_holidays_${regNo}`;
+    const savedHolidays = localStorage.getItem(HOLIDAY_KEY)
+      || localStorage.getItem("lpu_holidays"); 
+
     if (savedHolidays) {
       try {
         const parsed = JSON.parse(savedHolidays);
-        const midterms = [
-          "2026-10-01",
-          "2026-10-02",
-          "2026-10-05",
-          "2026-10-06",
-          "2026-10-07",
-          "2026-10-08",
-          "2026-10-09"
-        ];
-        const cleaned = parsed.filter(d => !WEEKEND_DATES.has(d));
-        const midtermsAdded = localStorage.getItem("lpu_midterms_added");
-        const updated = Array.from(new Set([...cleaned, ...midterms])).sort();
-        setHolidays(updated);
-        localStorage.setItem("lpu_holidays", JSON.stringify(updated));
-        if (!midtermsAdded) {
-          localStorage.setItem("lpu_midterms_added", "true");
-        }
+
+        const normalised = parsed.map(item =>
+          typeof item === "string"
+            ? { date: item, manual: false }
+            : item
+        );
+
+        const existingDates = new Set(normalised.map(h => h.date));
+        const merged = [
+          ...normalised,
+          ...PRESET_HOLIDAYS.filter(h => !existingDates.has(h.date)),
+        ].sort((a, b) => a.date.localeCompare(b.date));
+        setHolidays(merged);
+        localStorage.setItem(HOLIDAY_KEY, JSON.stringify(merged));
       } catch (e) {
         console.error("Failed to parse holidays", e);
       }
     } else {
-      const initialHolidays = [
-        "2026-10-01",
-        "2026-10-02",
-        "2026-10-05",
-        "2026-10-06",
-        "2026-10-07",
-        "2026-10-08",
-        "2026-10-09",
-        "2026-10-20",
-        "2026-10-26",
-        "2026-11-07",
-        "2026-11-08",
-        "2026-11-09",
-        "2026-11-10",
-        "2026-11-24",
-        "2026-12-25"
-      ];
-      localStorage.setItem("lpu_holidays", JSON.stringify(initialHolidays));
-      localStorage.setItem("lpu_midterms_added", "true");
+      localStorage.setItem(HOLIDAY_KEY, JSON.stringify(PRESET_HOLIDAYS));
     }
+
 
     async function checkServerKey() {
       try {
@@ -237,18 +216,28 @@ export default function Home() {
     localStorage.setItem("lpu_sem_end_date", e.target.value);
   };
 
+
+  const holidayDates = new Set(holidays.map(h => h.date));
+
+  const _saveHolidays = (updated) => {
+    const regNo = localStorage.getItem("lpu_reg_no") || "shared";
+    localStorage.setItem(`lpu_holidays_${regNo}`, JSON.stringify(updated));
+  };
+
   const addHoliday = (dateStr) => {
-    if (!dateStr || holidays.includes(dateStr)) return;
-    const updated = [...holidays, dateStr].sort();
+    if (!dateStr || holidayDates.has(dateStr)) return;
+    const updated = [...holidays, { date: dateStr, manual: true }]
+      .sort((a, b) => a.date.localeCompare(b.date));
     setHolidays(updated);
-    localStorage.setItem("lpu_holidays", JSON.stringify(updated));
+    _saveHolidays(updated);
   };
 
   const removeHoliday = (dateStr) => {
-    const updated = holidays.filter(h => h !== dateStr);
+    const updated = holidays.filter(h => h.date !== dateStr);
     setHolidays(updated);
-    localStorage.setItem("lpu_holidays", JSON.stringify(updated));
+    _saveHolidays(updated);
   };
+
 
   const handleNativeLogin = async (e) => {
     e.preventDefault();
@@ -316,7 +305,10 @@ export default function Home() {
       setDetailData(detail);
       setDailySchedule(ds || {});
       setStudentInfo(summary);
+
+      if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
       if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
+
 
     } catch (e) {
       console.error(e.message);
@@ -325,14 +317,21 @@ export default function Home() {
     }
   }
 
+
+
+
+  const hasFetched = useRef(false);
+
   useEffect(() => {
+    if (hasFetched.current) return;
+    hasFetched.current = true;
     loadData();
   }, []);
+
 
   const remainingData = useMemo(() => {
     const data = {};
     const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
-    const holidaySet = new Set(holidays);
 
     if (Object.keys(dailySchedule).length > 0) {
       const now = new Date();
@@ -348,7 +347,7 @@ export default function Home() {
         const dd = String(d.getDate()).padStart(2, '0');
         const dateStr = `${yyyy}-${mm}-${dd}`;
 
-        if (holidaySet.has(dateStr)) continue;
+        if (holidayDates.has(dateStr)) continue;
 
         const dayKey = JS_DAY_TO_KEY[d.getDay()];
         for (const [code, schedule] of Object.entries(dailySchedule)) {
@@ -357,7 +356,8 @@ export default function Home() {
       }
     }
     return data;
-  }, [dailySchedule, endDate, holidays]);
+  }, [dailySchedule, endDate, holidayDates]);
+
 
   const handleBonusChange = (val) => {
     const clamped = Math.min(10, Math.max(0, Number(val)));
@@ -384,14 +384,14 @@ export default function Home() {
             </h1>
             <p className={styles.loginSubtitle}>Login to sync live attendance</p>
           </div>
-  
+
           <div className={styles.loginCard}>
             {loginError && (
               <div style={{ background: '#fff5f5', color: '#e53e3e', padding: '12px', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: '600', border: '1px solid #fed7d7', textAlign: 'left' }}>
                 {loginError}
               </div>
             )}
-  
+
             {loginLoading ? (
               <div style={{ color: '#4a5568', padding: '30px 10px', textAlign: 'center' }}>
                 <div className={styles.spinner} style={{ margin: '0 auto 20px auto' }} />
@@ -417,7 +417,7 @@ export default function Home() {
                     style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
                   />
                 </div>
-  
+
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label style={{ fontSize: '12px', fontWeight: '700', color: '#4a5568', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                     Password
@@ -431,7 +431,7 @@ export default function Home() {
                     style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '15px', outline: 'none' }}
                   />
                 </div>
-  
+
                 <button
                   type="submit"
                   className={styles.loginSubmitBtn}
@@ -439,7 +439,7 @@ export default function Home() {
                 >
                   Log In & Sync Attendance
                 </button>
-                
+
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginTop: '12px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
                   <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
                     <span style={{ fontWeight: '600', color: '#475569' }}>Privacy:</span> Credentials are only used locally to fetch your data and are never stored.
@@ -479,10 +479,10 @@ export default function Home() {
         </div>
       );
     }
-  
+
     if (!dashboard) return null;
     const { overall, subjects } = dashboard;
-  
+
     return (
       <div style={{ minHeight: 'auto', padding: '0' }}>
         <div className={styles.header}>
@@ -530,7 +530,7 @@ export default function Home() {
           <div className={styles.bigPct} style={{ color: RISK_COLOR[overall.risk] }}>{overall.currentPct}%</div>
           <ProgressBar pct={overall.currentPct} />
         </div>
-  
+
         <div className={styles.statGrid}>
           <StatCard label="Max bunkable" value={overall.maxBunkable} sub="classes" />
           <StatCard label="Forecast" value={`${overall.forecastPct}%`} sub="at current rate" color={RISK_COLOR[overall.risk]} />
@@ -558,7 +558,7 @@ export default function Home() {
           <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '16px' }}>
             Add any upcoming holidays (no classes) to subtract them from predictions:
           </div>
-          
+
           <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
             <input
               type="date"
@@ -593,39 +593,46 @@ export default function Home() {
           {holidays.length > 0 ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
               {holidays.map(h => {
-                const dateObj = new Date(h + 'T00:00:00');
+                const dateObj = new Date(h.date + 'T00:00:00');
                 const formattedDate = dateObj.toLocaleDateString('en-US', {
                   weekday: 'short',
                   month: 'short',
                   day: 'numeric',
                   year: 'numeric'
                 });
-                const label = HOLIDAY_LABELS[h];
+                const label = HOLIDAY_LABELS[h.date];
+                const isManual = h.manual;
                 return (
-                  <div key={h} style={{
+                  <div key={h.date} style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     gap: '10px',
-                    background: '#f8fafc',
-                    border: '1px solid #e2e8f0',
+                    background: isManual ? '#fff5f5' : '#f8fafc',
+                    border: `1px solid ${isManual ? '#fed7d7' : '#e2e8f0'}`,
                     padding: '8px 14px',
                     borderRadius: '10px',
                   }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: '700', color: '#1e293b' }}>{formattedDate}</span>
-                      {label && (
+                      <span style={{ fontSize: '13px', fontWeight: '700', color: isManual ? '#c53030' : '#1e293b' }}>
+                        {formattedDate}
+                      </span>
+                      {isManual ? (
+                        <span style={{ fontSize: '10px', fontWeight: '500', color: '#e53e3e', fontStyle: 'italic' }}>
+                          Added by you — tap ✕ to remove if added by mistake
+                        </span>
+                      ) : label ? (
                         <span style={{ fontSize: '11px', fontWeight: '600', color: '#6366f1', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                           {label}
                         </span>
-                      )}
+                      ) : null}
                     </div>
                     <button
-                      onClick={() => removeHoliday(h)}
+                      onClick={() => removeHoliday(h.date)}
                       style={{
                         border: 'none',
                         background: 'transparent',
-                        color: '#a0aec0',
+                        color: isManual ? '#e53e3e' : '#a0aec0',
                         cursor: 'pointer',
                         padding: '0 4px',
                         fontSize: '16px',
@@ -639,6 +646,7 @@ export default function Home() {
                   </div>
                 );
               })}
+
             </div>
           ) : (
             <div style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', padding: '10px 0' }}>
@@ -646,7 +654,7 @@ export default function Home() {
             </div>
           )}
         </div>
-  
+
         <div className={styles.card} style={{ padding: '20px' }}>
           <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '4px' }}>Attendance Bonus</div>
           <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '20px' }}>Apply only if you have attended classes in the first week of the semester</div>
@@ -746,7 +754,7 @@ export default function Home() {
       <main className={styles.globalMainContent}>
         {renderAttendancePredictor()}
       </main>
-      
+
       <footer className={styles.globalFooter}>
         © 2026 LPU Companion · Independent Student Project
       </footer>

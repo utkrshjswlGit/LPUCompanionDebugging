@@ -1,0 +1,12 @@
+{
+  "functions": {
+    "pages/api/auth/login.js": {
+      "maxDuration": 60,
+      "memory": 1024
+    },
+    "pages/api/attendance.js": {
+      "maxDuration": 60,
+      "memory": 1024
+    }
+  }
+}

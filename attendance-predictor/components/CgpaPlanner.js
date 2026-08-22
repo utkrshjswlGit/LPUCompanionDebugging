@@ -44,18 +44,45 @@ const GUIDANCE = [
 ];
 
 
-export default function CgpaPlanner({ cgpaInfo }) {
+
+function inferTotalSems(program) {
+  if (!program) return 8;
+  const p = program.toLowerCase();
+  if (p.includes('m.tech') || p.includes('mtech') || p.includes('mca') || p.includes('m.sc') || p.includes('mba')) return 4;
+  if (p.includes('b.sc') || p.includes('bsc') || p.includes('bca') || p.includes('b.ca')) return 6;
+  if (p.includes('phd') || p.includes('ph.d')) return 10;
+  return 8; 
+}
+
+export default function CgpaPlanner({ cgpaInfo, studentInfo }) {
   const [currentCgpa, setCurrentCgpa] = useState('');
   const [currentSem,  setCurrentSem]  = useState('');
   const [totalSems,   setTotalSems]   = useState(8);
   const [targetCgpa,  setTargetCgpa]  = useState(null);
-
+  const [autoFilled,  setAutoFilled]  = useState({ cgpa: false, sem: false, totalSems: false });
 
   useEffect(() => {
-    if (cgpaInfo?.currentCgpa    != null) setCurrentCgpa(String(cgpaInfo.currentCgpa));
-    if (cgpaInfo?.currentSemester != null) setCurrentSem(String(cgpaInfo.currentSemester));
-    if (cgpaInfo?.totalSemesters  != null) setTotalSems(cgpaInfo.totalSemesters);
-  }, [cgpaInfo]);
+    if (!cgpaInfo) return;
+    const filled = { cgpa: false, sem: false, totalSems: false };
+
+    if (cgpaInfo.currentCgpa != null && cgpaInfo.currentCgpa !== 0) {
+      setCurrentCgpa(String(cgpaInfo.currentCgpa));
+      filled.cgpa = true;
+    }
+    if (cgpaInfo.currentSemester != null) {
+      setCurrentSem(String(cgpaInfo.currentSemester));
+      filled.sem = true;
+    }
+
+
+    const inferredTotal = inferTotalSems(studentInfo?.program);
+    const apiTotal = cgpaInfo.totalSemesters;
+    const finalTotal = inferredTotal !== 8 ? inferredTotal : (apiTotal ?? 8);
+    setTotalSems(finalTotal);
+    filled.totalSems = true;
+
+    setAutoFilled(filled);
+  }, [cgpaInfo, studentInfo]);
 
 
   const hasInputs = currentCgpa !== '' && currentSem !== '' && targetCgpa !== null
@@ -131,7 +158,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
       animation: 'fadeIn 0.4s ease-out',
     }}>
 
-      
+
       <div style={CARD}>
         <div style={{ marginBottom: '20px' }}>
           <h2 style={{ margin: '0 0 6px 0', fontSize: '20px', fontWeight: '700', color: '#1a202c', letterSpacing: '-0.3px' }}>
@@ -142,7 +169,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
           </p>
         </div>
 
-        
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '10px', marginBottom: '24px' }}>
           {GUIDANCE.map(g => (
             <div key={g.range} style={{
@@ -168,7 +195,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
           ))}
         </div>
 
-        
+
         <div style={{ marginBottom: '20px' }}>
           <div style={LABEL}>Select Target CGPA</div>
           <div style={{ display: 'flex', gap: '10px' }}>
@@ -195,48 +222,66 @@ export default function CgpaPlanner({ cgpaInfo }) {
           </div>
         </div>
 
-        
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
-          
+
           <div>
             <label style={LABEL}>
-              Current CGPA&nbsp;
+              Current CGPA{' '}
+              {autoFilled.cgpa && (
+                <span style={{ background: '#dcfce7', color: '#15803d', borderRadius: '4px', padding: '1px 6px', fontSize: '9px', fontWeight: '700', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+                  Auto ✓
+                </span>
+              )}
             </label>
             <input
               type="number" min="0" max="10" step="0.01"
               value={currentCgpa}
-              onChange={e => setCurrentCgpa(e.target.value)}
+              onChange={e => { setCurrentCgpa(e.target.value); setAutoFilled(p => ({ ...p, cgpa: false })); }}
               placeholder="e.g. 7.68"
-              style={INPUT}
+              style={{ ...INPUT, borderColor: autoFilled.cgpa ? '#86efac' : '#e2e8f0' }}
             />
           </div>
-          
+
           <div>
             <label style={LABEL}>
-              Current Sem&nbsp;
+              Current Sem{' '}
+              {autoFilled.sem && (
+                <span style={{ background: '#dcfce7', color: '#15803d', borderRadius: '4px', padding: '1px 6px', fontSize: '9px', fontWeight: '700', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+                  Auto ✓
+                </span>
+              )}
             </label>
             <input
               type="number" min="1" max="12" step="1"
               value={currentSem}
-              onChange={e => setCurrentSem(e.target.value)}
+              onChange={e => { setCurrentSem(e.target.value); setAutoFilled(p => ({ ...p, sem: false })); }}
               placeholder="e.g. 4"
-              style={INPUT}
+              style={{ ...INPUT, borderColor: autoFilled.sem ? '#86efac' : '#e2e8f0' }}
             />
           </div>
-          
+
           <div>
-            <label style={LABEL}>Total Sems</label>
+            <label style={LABEL}>
+              Total Sems{' '}
+              {autoFilled.totalSems && studentInfo?.program && (
+                <span style={{ background: '#e0f2fe', color: '#0369a1', borderRadius: '4px', padding: '1px 6px', fontSize: '9px', fontWeight: '700', letterSpacing: '0.3px', textTransform: 'uppercase' }}>
+                  Inferred
+                </span>
+              )}
+            </label>
             <select value={totalSems} onChange={e => setTotalSems(Number(e.target.value))} style={INPUT}>
-              {[6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n}</option>)}
+              {[4, 6, 7, 8, 9, 10].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
         </div>
       </div>
 
-      
+
+
       {hasInputs && calc && (
         <>
-          
+
           {!calc.possible && (
             <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: '14px', padding: '22px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
@@ -259,10 +304,10 @@ export default function CgpaPlanner({ cgpaInfo }) {
             </div>
           )}
 
-          
+
           {calc.possible && !calc.alreadyAchieved && (
             <>
-              
+
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
                 {[
                   { label: 'Target CGPA',       value: parseFloat(targetCgpa).toFixed(1),    sub: 'Your goal',               color: '#4f46e5' },
@@ -287,7 +332,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
                 ))}
               </div>
 
-              
+
               {feasibility !== null && feasibilityMeta && (
               <div style={CARD}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
@@ -334,7 +379,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
               </div>
               )}
 
-              
+
               {semPlan.length > 0 && (
                 <div style={CARD}>
                   <div style={LABEL}>Your Plan</div>
@@ -373,7 +418,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
             </>
           )}
 
-          
+
           {calc.possible && calc.alreadyAchieved && (
             <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '14px', padding: '22px', textAlign: 'center' }}>
               <div style={{ fontSize: '15px', fontWeight: '700', color: '#15803d', marginBottom: '6px' }}>
@@ -385,7 +430,7 @@ export default function CgpaPlanner({ cgpaInfo }) {
             </div>
           )}
 
-          
+
           {threeTargets && (
             <div style={CARD}>
               <div style={LABEL}>Scenario Breakdown</div>
@@ -444,4 +489,4 @@ const INPUT = {
 
 
 
-      
+

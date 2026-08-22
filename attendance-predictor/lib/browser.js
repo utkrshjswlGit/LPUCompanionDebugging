@@ -1,0 +1,86 @@
+
+
+import { existsSync } from "fs";
+import puppeteerExtra from "puppeteer-extra";
+import StealthPlugin from "puppeteer-extra-plugin-stealth";
+
+puppeteerExtra.use(StealthPlugin());
+
+const CHROME_CANDIDATES = [
+
+  process.env.CHROME_EXECUTABLE_PATH,
+
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+
+  process.env.LOCALAPPDATA
+    ? `${process.env.LOCALAPPDATA}\\Google\\Chrome\\Application\\chrome.exe`
+    : null,
+
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+
+  "/usr/bin/google-chrome",
+  "/usr/bin/google-chrome-stable",
+  "/usr/bin/chromium-browser",
+  "/usr/bin/chromium",
+];
+
+function findLocalChrome() {
+  for (const p of CHROME_CANDIDATES) {
+    if (p && existsSync(p)) return p;
+  }
+  return null;
+}
+
+export const BROWSER_ARGS = [
+  "--disable-http2",            
+  "--no-sandbox",
+  "--disable-setuid-sandbox",
+  "--disable-dev-shm-usage",
+  "--disable-accelerated-2d-canvas",
+  "--no-first-run",
+  "--no-zygote",
+  "--disable-gpu",
+];
+
+export async function launchBrowser() {
+  const isDev = process.env.NODE_ENV !== "production";
+
+  if (isDev) {
+
+    const executablePath = findLocalChrome();
+
+    if (!executablePath) {
+      throw new Error(
+        "Local Chrome not found. Install Google Chrome, or set the " +
+          "CHROME_EXECUTABLE_PATH environment variable in .env.local " +
+          "to point to your Chrome/Chromium binary."
+      );
+    }
+
+
+    return puppeteerExtra.launch({
+      executablePath,
+      headless: "new",          
+      args: BROWSER_ARGS,
+      defaultViewport: { width: 1280, height: 800 },
+      ignoreHTTPSErrors: true,
+    });
+  } else {
+
+    const chromium = (await import("@sparticuz/chromium")).default;
+
+
+    return puppeteerExtra.launch({
+      args: [
+        ...chromium.args,
+        ...BROWSER_ARGS,
+        "--single-process",     
+      ],
+      defaultViewport: chromium.defaultViewport ?? { width: 1280, height: 800 },
+      executablePath: await chromium.executablePath(),
+      headless: chromium.headless,
+      ignoreHTTPSErrors: true,
+    });
+  }
+}
