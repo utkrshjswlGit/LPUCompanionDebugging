@@ -88,11 +88,14 @@ export default async function handler(req, res) {
     });
 
     // On Vercel IPs, Cloudflare might throw a full-page challenge BEFORE the login page.
-    // Wait up to 15s for the actual login form (or the password field) to appear.
+    // Wait up to 25s for the actual login form (or the password field) to appear.
     try {
-      await page.waitForSelector('input[type="password"], #TxtpwdAutoId_8767', { timeout: 15000 });
+      await page.waitForSelector('input[type="password"], #TxtpwdAutoId_8767', { timeout: 25000 });
     } catch (e) {
-      throw new Error("Login form did not appear. Vercel IP might be permanently blocked by Cloudflare.");
+      const pageTitle = await page.title();
+      const pageHtml = await page.content();
+      const snippet = pageHtml.substring(0, 300).replace(/\n/g, "");
+      throw new Error(`Login form did not appear. Title: "${pageTitle}". HTML snippet: ${snippet}... Vercel IP might be blocked by Cloudflare.`);
     }
 
     const formFields = await page.evaluate(() => {
