@@ -7,16 +7,11 @@ const nextConfig = {
   //       For Pages Router API routes we must also use webpack `externals`.
   experimental: {
     serverComponentsExternalPackages: [
-      "puppeteer-extra",
-      "puppeteer-extra-plugin-stealth",
-      "puppeteer-core",
       "@sparticuz/chromium",
     ],
     outputFileTracingIncludes: {
       "/api/**/*": [
         "./node_modules/@sparticuz/chromium/**/*",
-        "./node_modules/puppeteer-extra/**/*",
-        "./node_modules/puppeteer-extra-plugin-*/**/*"
       ],
     },
   },
@@ -28,9 +23,6 @@ const nextConfig = {
       config.externals = [
         ...(Array.isArray(config.externals) ? config.externals : [config.externals]),
         "@sparticuz/chromium",
-        "puppeteer-core",
-        "puppeteer-extra",
-        "puppeteer-extra-plugin-stealth",
       ];
     }
     return config;
