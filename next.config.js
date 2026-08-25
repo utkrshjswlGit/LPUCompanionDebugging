@@ -13,7 +13,10 @@ const nextConfig = {
       "@sparticuz/chromium",
     ],
     outputFileTracingIncludes: {
-      "/api/**/*": ["./node_modules/@sparticuz/chromium/**/*"],
+      "/api/**/*": [
+        "./node_modules/@sparticuz/chromium/**/*",
+        "./node_modules/puppeteer-extra-plugin-stealth/**/*"
+      ],
     },
   },
 
