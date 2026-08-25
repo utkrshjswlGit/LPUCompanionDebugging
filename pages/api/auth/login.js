@@ -73,14 +73,9 @@ export default async function handler(req, res) {
 
     const page = await browser.newPage();
 
-    await page.setUserAgent(
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    );
-    await page.setExtraHTTPHeaders({
-      "Accept-Language": "en-US,en;q=0.9",
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-    });
+    // Let puppeteer-extra-plugin-stealth handle the User-Agent!
+    // Hardcoding a User-Agent that doesn't perfectly match the underlying Chromium version
+    // causes Cloudflare's JS challenge to detect a TLS/UA mismatch and hang forever on "Just a moment...".
 
     await page.goto(UMS_URL, {
       waitUntil: "domcontentloaded",
