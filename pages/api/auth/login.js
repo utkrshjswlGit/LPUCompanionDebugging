@@ -83,7 +83,7 @@ export default async function handler(req, res) {
     });
 
     await page.goto(UMS_URL, {
-      waitUntil: "networkidle2",
+      waitUntil: "domcontentloaded",
       timeout: 30000,
     });
 
@@ -149,7 +149,7 @@ export default async function handler(req, res) {
     );
 
     await Promise.all([
-      page.waitForNavigation({ waitUntil: "networkidle2", timeout: 20000 }),
+      page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 35000 }),
       page.evaluate((btnName) => {
         const btn = document.querySelector(`[name="${btnName}"]`);
         if (btn) btn.click();
