@@ -2,9 +2,6 @@ const nextConfig = {
   reactStrictMode: true,
 
   // Keep Puppeteer + Chromium as external server-side packages.
-  // They cannot be bundled by webpack — they rely on native binaries.
-  // Note: Next.js 14 uses `experimental.serverComponentsExternalPackages` for App Router.
-  //       For Pages Router API routes we must also use webpack `externals`.
   experimental: {
     serverComponentsExternalPackages: [
       "@sparticuz/chromium",
@@ -12,17 +9,21 @@ const nextConfig = {
     outputFileTracingIncludes: {
       "/api/**/*": [
         "./node_modules/@sparticuz/chromium/**/*",
+        "./node_modules/puppeteer-extra-plugin-stealth/**/*",
+        "./node_modules/puppeteer-extra-plugin-user-preferences/**/*",
+        "./node_modules/puppeteer-extra-plugin-user-data-dir/**/*"
       ],
     },
   },
 
   webpack: (config, { isServer }) => {
     if (isServer) {
-      // Prevent webpack from bundling these packages so their
-      // native binaries stay in place on Vercel's Lambda filesystem.
       config.externals = [
         ...(Array.isArray(config.externals) ? config.externals : [config.externals]),
         "@sparticuz/chromium",
+        "puppeteer-core",
+        "puppeteer-extra",
+        "puppeteer-extra-plugin-stealth",
       ];
     }
     return config;
