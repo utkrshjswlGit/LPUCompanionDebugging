@@ -12,6 +12,9 @@ const nextConfig = {
       "puppeteer-core",
       "@sparticuz/chromium",
     ],
+    outputFileTracingIncludes: {
+      "/api/**/*": ["./node_modules/@sparticuz/chromium/**/*"],
+    },
   },
 
   webpack: (config, { isServer }) => {
