@@ -87,6 +87,14 @@ export default async function handler(req, res) {
       timeout: 30000,
     });
 
+    // On Vercel IPs, Cloudflare might throw a full-page challenge BEFORE the login page.
+    // Wait up to 15s for the actual login form (or the password field) to appear.
+    try {
+      await page.waitForSelector('input[type="password"], #TxtpwdAutoId_8767', { timeout: 15000 });
+    } catch (e) {
+      throw new Error("Login form did not appear. Vercel IP might be permanently blocked by Cloudflare.");
+    }
+
     const formFields = await page.evaluate(() => {
       const getVal = (name) => {
         const el =
@@ -148,18 +156,25 @@ export default async function handler(req, res) {
       }
     );
 
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 35000 }),
-      page.evaluate((btnName) => {
-        const btn = document.querySelector(`[name="${btnName}"]`);
-        if (btn) btn.click();
-        else {
-
-          const form = document.querySelector("form");
-          if (form) form.submit();
-        }
-      }, formFields.btnName),
-    ]);
+    try {
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 20000 }),
+        page.evaluate((btnName) => {
+          const btn = document.querySelector(`[name="${btnName}"]`);
+          if (btn) btn.click();
+          else {
+            const form = document.querySelector("form");
+            if (form) form.submit();
+          }
+        }, formFields.btnName),
+      ]);
+    } catch (navErr) {
+      if (navErr.name === 'TimeoutError') {
+        console.warn("[Login] Navigation timeout, proceeding to check page state for errors...");
+      } else {
+        throw navErr;
+      }
+    }
 
     const finalUrl = page.url();
 
