@@ -70,16 +70,18 @@ export async function launchBrowser() {
 
     const chromium = (await import("@sparticuz/chromium")).default;
 
+    // Required for @sparticuz/chromium v119+ on serverless (disables swiftshader GPU)
+    chromium.setGraphicsMode = false;
 
     return puppeteerExtra.launch({
       args: [
         ...chromium.args,
         ...BROWSER_ARGS,
-        "--single-process",     
+        "--single-process",
       ],
       defaultViewport: chromium.defaultViewport ?? { width: 1280, height: 800 },
       executablePath: await chromium.executablePath(),
-      headless: chromium.headless,
+      headless: true,
       ignoreHTTPSErrors: true,
     });
   }
