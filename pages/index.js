@@ -502,7 +502,27 @@ export default function Home() {
       );
     }
 
-    if (!dashboard) return null;
+    if (!dashboard) {
+      return (
+        <div className={styles.centered} style={{ padding: '40px 20px', textAlign: 'center' }}>
+          <h2 style={{ color: '#4a5568', marginBottom: '12px' }}>Oops! No Data Found</h2>
+          <p style={{ color: '#718096', marginBottom: '20px', lineHeight: 1.5 }}>
+            We couldn't load your attendance records. This usually happens if your session expired in the background or our servers were temporarily blocked by the university's security system.
+          </p>
+          <button
+            onClick={() => {
+              localStorage.removeItem("lpu_token");
+              setHasToken(false);
+            }}
+            className={styles.loginSubmitBtn}
+            style={{ width: 'auto', padding: '10px 24px' }}
+          >
+            Log In Again
+          </button>
+        </div>
+      );
+    }
+
     const { overall, subjects } = dashboard;
 
     return (

@@ -42,24 +42,25 @@ export default async function handler(req, res) {
 
     const page = await browser.newPage();
 
-    await page.setUserAgent(
-      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-    );
-    await page.setExtraHTTPHeaders({
-      "Accept-Language": "en-US,en;q=0.9",
-      Accept:
-        "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
-    });
-
     const cookieObjects = parseCookieString(token);
     if (cookieObjects.length > 0) {
       await page.setCookie(...cookieObjects);
     }
 
     await page.goto(`${UMS_BASE}/StudentDashboard.aspx`, {
-      waitUntil: "networkidle2",
+      waitUntil: "domcontentloaded",
       timeout: 30000,
     });
+
+    try {
+      await page.waitForFunction(
+        () => document.title !== "Just a moment..." && document.title !== "Attention Required! | Cloudflare",
+        { timeout: 25000 }
+      );
+      await new Promise(r => setTimeout(r, 2000));
+    } catch (e) {
+      throw new Error("Cloudflare challenge blocked the request. Please log in again.");
+    }
 
     const currentUrl = page.url();
 
