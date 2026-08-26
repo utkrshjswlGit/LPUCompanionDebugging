@@ -268,7 +268,18 @@ export default function Home() {
         if (!hasServerKey && twoCaptchaKey) {
           localStorage.setItem("lpu_2captcha_key", twoCaptchaKey);
         }
-        loadData();
+        
+        if (data.dashboardData) {
+          const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = data.dashboardData;
+          setDetailData(detail);
+          setDailySchedule(ds || {});
+          setStudentInfo(summary);
+          if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
+          if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
+          setHasToken(true);
+        } else {
+          loadData();
+        }
       } else {
         setLoginError(data.error || "Login failed. Please verify credentials.");
         setPassword("");
@@ -312,6 +323,9 @@ export default function Home() {
 
     } catch (e) {
       console.error(e.message);
+      setLoginError("Failed to fetch attendance data. The session might be expired or the server is busy.");
+      setHasToken(false);
+      localStorage.removeItem("lpu_token");
     } finally {
       setLoading(false);
     }
@@ -440,9 +454,17 @@ export default function Home() {
                   Log In & Sync Attendance
                 </button>
 
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginTop: '12px', padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                  <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
-                    <span style={{ fontWeight: '600', color: '#475569' }}>Privacy:</span> Credentials are only used locally to fetch your data and are never stored.
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '12px' }}>
+                  <div style={{ padding: '10px 12px', background: '#fffbeb', borderRadius: '8px', border: '1px solid #fde68a' }}>
+                    <div style={{ fontSize: '11px', color: '#92400e', lineHeight: 1.5 }}>
+                      ⚠️ <strong>Please Note:</strong> The university portal is currently experiencing high load, which may cause initial login attempts to fail. If you are unable to log in, please try again! A successful login takes about 30 seconds.
+                    </div>
+                  </div>
+                  
+                  <div style={{ padding: '10px 12px', background: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontSize: '11px', color: '#64748b', lineHeight: 1.4 }}>
+                      <span style={{ fontWeight: '600', color: '#475569' }}>Privacy:</span> Credentials are only used locally to fetch your data and are never stored.
+                    </div>
                   </div>
                 </div>
 

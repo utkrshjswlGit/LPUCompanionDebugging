@@ -1,4 +1,5 @@
 import { launchBrowser } from "../../../lib/browser";
+import { scrapeDashboardData } from "../../../lib/scraper";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -73,17 +74,11 @@ export default async function handler(req, res) {
 
     const page = await browser.newPage();
 
-    // Let puppeteer-extra-plugin-stealth handle the User-Agent!
-    // Hardcoding a User-Agent that doesn't perfectly match the underlying Chromium version
-    // causes Cloudflare's JS challenge to detect a TLS/UA mismatch and hang forever on "Just a moment...".
-
     await page.goto(UMS_URL, {
       waitUntil: "domcontentloaded",
       timeout: 30000,
     });
 
-    // On Vercel IPs, Cloudflare might throw a full-page challenge BEFORE the login page.
-    // Wait up to 25s for the actual login form (or the password field) to appear.
     try {
       await page.waitForSelector('input[type="password"], #TxtpwdAutoId_8767', { timeout: 25000 });
     } catch (e) {
@@ -217,8 +212,14 @@ export default async function handler(req, res) {
       throw new Error("Login appeared to succeed but no session cookie was found.");
     }
 
-    return res.status(200).json({ success: true, token: sessionCookie });
+    let dashboardData = null;
+    try {
+      dashboardData = await scrapeDashboardData(page);
+    } catch (scrapeErr) {
+      console.error("[Login] Scrape error:", scrapeErr.message);
+    }
 
+    return res.status(200).json({ success: true, token: sessionCookie, dashboardData });
 
   } catch (err) {
     console.error("[Login] Error:", err.message);
