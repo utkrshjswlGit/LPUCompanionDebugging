@@ -5,7 +5,7 @@ import Head from 'next/head'
 const SITE_URL = 'https://lpucompanion.in';
 const SITE_NAME = 'LPU Companion';
 const DESCRIPTION = 'LPU Companion — Smart attendance tracking and CGPA planning for LPU students. Predict your attendance, plan safe bunks, and track your academic goals.';
-const OG_IMAGE = `${SITE_URL}/favicon.png`;
+const OG_IMAGE = `${SITE_URL}/favicon-48.png`;
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -80,10 +80,10 @@ function MyApp({ Component, pageProps }) {
   return (
     <>
       <Head>
+        <link rel="icon" type="image/x-icon" href="/favicon.ico" />
         <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
-        <link rel="icon" type="image/png" sizes="512x512" href="/favicon.png" />
-        <link rel="apple-touch-icon" sizes="512x512" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/favicon-48.png" />
 
         <title>{SITE_NAME}</title>
         <meta name="description" content={DESCRIPTION} />

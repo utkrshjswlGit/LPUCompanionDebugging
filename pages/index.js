@@ -18,13 +18,16 @@ const RISK_LABEL = {
 };
 
 const HOLIDAY_LABELS = {
-  "2026-10-01": "Midterm Exam",
   "2026-10-02": "Gandhi Jayanti",
-  "2026-10-05": "Midterm Exam",
-  "2026-10-06": "Midterm Exam",
-  "2026-10-07": "Midterm Exam",
-  "2026-10-08": "Midterm Exam",
-  "2026-10-09": "Midterm Exam",
+  "2026-10-10": "Holiday",
+  "2026-10-11": "Holiday",
+  "2026-10-12": "Midterm Exam",
+  "2026-10-13": "Midterm Exam",
+  "2026-10-14": "Midterm Exam",
+  "2026-10-15": "Midterm Exam",
+  "2026-10-16": "Midterm Exam",
+  "2026-10-17": "Midterm Exam",
+  "2026-10-18": "Midterm Exam",
   "2026-10-20": "Dussehra",
   "2026-10-26": "Birthday of Maharishi Balmiki Ji",
   "2026-11-07": "Diwali",
@@ -32,7 +35,6 @@ const HOLIDAY_LABELS = {
   "2026-11-09": "Diwali",
   "2026-11-10": "Holiday",
   "2026-11-24": "Birthday of Sri Guru Nanak Dev Ji",
-  "2026-12-25": "Christmas",
 };
 
 function ProgressBar({ pct, color }) {
@@ -64,55 +66,52 @@ function SubjectRow({ subject, bonusPct }) {
   const color = RISK_COLOR[prediction.risk];
 
   return (
-    <div className={styles.subjectRow} style={{ marginBottom: "24px", paddingBottom: "24px", borderBottom: "1px solid #e2e8f0" }}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: "10px", marginBottom: "20px", paddingBottom: "15px", borderBottom: "1px solid #edf2f7" }}>
-        <div style={{
-          background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-          color: "white",
-          padding: "4px 16px",
-          borderRadius: "20px",
-          fontSize: "11px",
-          fontWeight: "bold",
-          letterSpacing: "0.5px",
-          boxShadow: "0 4px 6px rgba(118, 75, 162, 0.2)"
-        }}>
-          {subjectCode}
-        </div>
-        <div className={styles.subjectName} style={{ fontWeight: "700", fontSize: "16px", color: "#1a202c", margin: "4px 0" }}>{subjectName}</div>
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "2px" }}>
-          <div style={{ fontSize: '10px', fontWeight: '700', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Current</div>
-          <div className={styles.subjectPct} style={{ color, fontWeight: "900", fontSize: "36px" }}>
-            {prediction.currentPct}%
-          </div>
+    <div className={styles.subjectCard}>
+      {/* Header row: badge + name + percentage */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
+        <div style={{ flex: 1, paddingRight: '12px' }}>
+          <div className={styles.subjectCodeBadge}>{subjectCode}</div>
+          <div className={styles.subjectName}>{subjectName}</div>
           {bonusPct > 0 && prediction.bonusClasses > 0 && (
-            <div style={{ fontSize: "11px", color: "#6366f1", fontWeight: "600" }}>
-              {rawAttended} + {prediction.bonusClasses} bonus = {rawAttended + prediction.bonusClasses} effective classes
+            <div style={{ fontSize: '11px', color: '#F7941D', fontWeight: '600', marginTop: '3px' }}>
+              +{prediction.bonusClasses} bonus classes applied
             </div>
           )}
         </div>
+        <div style={{ textAlign: 'right', flexShrink: 0 }}>
+          <div className={styles.subjectPct} style={{ color }}>{prediction.currentPct}%</div>
+          <div style={{
+            fontSize: '11px', fontWeight: '700', color: 'white',
+            background: color, padding: '2px 8px', borderRadius: '6px', marginTop: '4px'
+          }}>
+            {RISK_LABEL[prediction.risk]}
+          </div>
+        </div>
       </div>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+      {/* Progress bar */}
+      <div className={styles.barTrack}>
+        <div className={styles.barFill} style={{ width: `${Math.min(prediction.currentPct, 100)}%`, background: color }} />
+      </div>
+
+      {/* Info rows */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
         {[
           { label: "Attended / Delivered", value: `${rawAttended} / ${held}` },
-          { label: "Duty Leave Applied", value: `${dl || 0} classes`, color: dl > 0 ? "#3182ce" : null },
+          { label: "Duty Leave Applied", value: `${dl || 0} classes`, color: dl > 0 ? '#38a169' : null },
           { label: "Classes Left in Semester", value: `${remaining} classes` },
-          { label: "Max Possible Attendance", value: `${prediction.maxPossiblePct}%`, color: "#805ad5" },
-          { label: "Can Bunk (to stay >75%)", value: `${prediction.maxBunkable} classes`, color: prediction.maxBunkable > 0 ? "#38a169" : null },
-          { label: "Requirement for 75%", value: prediction.classesNeeded === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded} classes`, color: prediction.classesNeeded > 0 ? "#e53e3e" : null },
-          { label: "Requirement for 90%", value: prediction.classesNeeded90 === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded90} classes`, color: "#3182ce" }
+          { 
+            label: "Max Possible Attendance", 
+            value: `${prediction.maxPossiblePct}%`, 
+            color: RISK_COLOR[prediction.maxPossiblePct >= 75 ? 0 : prediction.maxPossiblePct >= 65 ? 1 : 2] 
+          },
+          { label: "Can Bunk (to stay ≥75%)", value: `${prediction.maxBunkable} classes`, color: prediction.maxBunkable > 0 ? '#38a169' : null },
+          { label: "Need for 75%", value: prediction.classesNeeded === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded} more`, color: prediction.classesNeeded > 0 ? '#e53e3e' : null },
+          { label: "Need for 90%", value: prediction.classesNeeded90 === "Not possible" ? "Not possible" : `Attend ${prediction.classesNeeded90} more`, color: '#3182ce' }
         ].map((item, idx) => (
-          <div key={idx} style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "12px 14px",
-            background: "#f8fafc",
-            borderRadius: "10px",
-            border: "1px solid #f1f5f9"
-          }}>
-            <span style={{ color: "#64748b", fontSize: "11px", fontWeight: "700", textTransform: "uppercase" }}>{item.label}</span>
-            <strong style={{ fontSize: "13px", color: item.color || "#1e293b", textAlign: "right", marginLeft: "10px" }}>{item.value}</strong>
+          <div key={idx} className={styles.infoRow}>
+            <span style={{ color: '#64748b', fontSize: '11px', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.4px' }}>{item.label}</span>
+            <strong style={{ fontSize: '13px', color: item.color || '#1e293b', textAlign: 'right', marginLeft: '10px' }}>{item.value}</strong>
           </div>
         ))}
       </div>
@@ -122,17 +121,20 @@ function SubjectRow({ subject, bonusPct }) {
 
 export default function Home() {
   const [activeTab, setActiveTab] = useState("attendance");
+  const [holidaysOpen, setHolidaysOpen] = useState(false);
 
   const [detailData, setDetailData] = useState([]);
   const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-12-11");
 
   const PRESET_HOLIDAYS = [
-    "2026-10-01", "2026-10-02", "2026-10-05", "2026-10-06",
-    "2026-10-07", "2026-10-08", "2026-10-09",
+    "2026-10-02",
+    "2026-10-10", "2026-10-11",
+    "2026-10-12", "2026-10-13", "2026-10-14", "2026-10-15",
+    "2026-10-16", "2026-10-17", "2026-10-18",
     "2026-10-20", "2026-10-26",
     "2026-11-07", "2026-11-08", "2026-11-09", "2026-11-10",
-    "2026-11-24", "2026-12-25"
+    "2026-11-24"
   ].map(d => ({ date: d, manual: false }));
 
   const [holidays, setHolidays] = useState(PRESET_HOLIDAYS);
@@ -184,13 +186,22 @@ export default function Home() {
             : item
         );
 
-        const existingDates = new Set(normalised.map(h => h.date));
+        // Only keep user-manually-added holidays; discard stale presets
+        const manualOnly = normalised.filter(h => h.manual === true);
+
+        // Merge manual holidays with fresh presets
+        const manualDates = new Set(manualOnly.map(h => h.date));
         const merged = [
-          ...normalised,
-          ...PRESET_HOLIDAYS.filter(h => !existingDates.has(h.date)),
+          ...manualOnly,
+          ...PRESET_HOLIDAYS.filter(h => !manualDates.has(h.date)),
         ].sort((a, b) => a.date.localeCompare(b.date));
-        setHolidays(merged);
-        localStorage.setItem(HOLIDAY_KEY, JSON.stringify(merged));
+
+        // Auto-clean any holidays saved beyond the semester end date
+        const resolvedEndDate = savedEndDate || "2026-12-11";
+        const cleaned = merged.filter(h => h.date <= resolvedEndDate);
+
+        setHolidays(cleaned);
+        localStorage.setItem(HOLIDAY_KEY, JSON.stringify(cleaned));
       } catch (e) {
         console.error("Failed to parse holidays", e);
       }
@@ -567,11 +578,19 @@ export default function Home() {
           <CgpaPlanner cgpaInfo={cgpaInfo} studentInfo={studentInfo} />
         ) : (
           <>
-            <div className={styles.card} style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '12px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>Overall Attendance</div>
-          <div className={styles.bigPct} style={{ color: RISK_COLOR[overall.risk] }}>{overall.currentPct}%</div>
-          <ProgressBar pct={overall.currentPct} />
-        </div>
+            {/* Hero overall attendance card */}
+            <div className={styles.heroCard}>
+              <div style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '4px' }}>
+                Overall Attendance
+              </div>
+              <div className={styles.bigPct} style={{ color: 'white' }}>{overall.currentPct}%</div>
+              <div style={{ fontSize: '13px', color: 'rgba(255,255,255,0.85)', fontWeight: '500', marginBottom: '12px' }}>
+                {overall.currentPct >= 75 ? '✓ You are safe' : overall.currentPct >= 65 ? '⚠ Attendance is at risk' : '✕ Critical — attend all classes'}
+              </div>
+              <div className={styles.barTrack} style={{ background: 'rgba(255,255,255,0.25)' }}>
+                <div className={styles.barFill} style={{ width: `${Math.min(overall.currentPct, 100)}%`, background: 'white' }} />
+              </div>
+            </div>
 
         <div className={styles.statGrid}>
           <StatCard label="Max bunkable" value={overall.maxBunkable} sub="classes" />
@@ -594,106 +613,126 @@ export default function Home() {
         </div>
 
         <div className={styles.card} style={{ padding: '20px' }}>
-          <div style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '12px' }}>
-            Academic Holidays
-          </div>
-          <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '16px' }}>
-            Add any upcoming holidays (no classes) to subtract them from predictions:
-          </div>
-
-          <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
-            <input
-              type="date"
-              value={newHolidayDate}
-              onChange={(e) => setNewHolidayDate(e.target.value)}
-              style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '14px', fontWeight: '600', color: '#2d3748', outline: 'none', cursor: 'pointer', flex: 1 }}
-            />
-            <button
-              onClick={() => {
-                if (newHolidayDate) {
-                  addHoliday(newHolidayDate);
-                  setNewHolidayDate("");
-                }
-              }}
-              style={{
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: 'white',
-                border: 'none',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                fontSize: '14px',
-                boxShadow: '0 4px 6px rgba(118, 75, 162, 0.2)',
-                transition: 'transform 0.1s'
-              }}
+          <button
+            onClick={() => setHolidaysOpen(prev => !prev)}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              width: '100%', background: 'none', border: 'none', cursor: 'pointer',
+              padding: 0, marginBottom: holidaysOpen ? '12px' : 0
+            }}
+          >
+            <span style={{ fontSize: '11px', fontWeight: '700', color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+              Academic Holidays
+            </span>
+            <svg
+              width="16" height="16" viewBox="0 0 24 24" fill="none"
+              stroke="#94a3b8" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"
+              style={{ transition: 'transform 0.2s', transform: holidaysOpen ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }}
             >
-              Add Holiday
-            </button>
-          </div>
+              <polyline points="6 9 12 15 18 9" />
+            </svg>
+          </button>
 
-          {holidays.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {holidays.map(h => {
-                const dateObj = new Date(h.date + 'T00:00:00');
-                const formattedDate = dateObj.toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric'
-                });
-                const label = HOLIDAY_LABELS[h.date];
-                const isManual = h.manual;
-                return (
-                  <div key={h.date} style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    background: isManual ? '#fff5f5' : '#f8fafc',
-                    border: `1px solid ${isManual ? '#fed7d7' : '#e2e8f0'}`,
-                    padding: '8px 14px',
-                    borderRadius: '10px',
-                  }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
-                      <span style={{ fontSize: '13px', fontWeight: '700', color: isManual ? '#c53030' : '#1e293b' }}>
-                        {formattedDate}
-                      </span>
-                      {isManual ? (
-                        <span style={{ fontSize: '10px', fontWeight: '500', color: '#e53e3e', fontStyle: 'italic' }}>
-                          Added by you — tap ✕ to remove if added by mistake
-                        </span>
-                      ) : label ? (
-                        <span style={{ fontSize: '11px', fontWeight: '600', color: '#6366f1', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-                          {label}
-                        </span>
-                      ) : null}
-                    </div>
-                    <button
-                      onClick={() => removeHoliday(h.date)}
-                      style={{
-                        border: 'none',
-                        background: 'transparent',
-                        color: isManual ? '#e53e3e' : '#a0aec0',
-                        cursor: 'pointer',
-                        padding: '0 4px',
-                        fontSize: '16px',
-                        fontWeight: 'bold',
-                        lineHeight: 1,
-                        flexShrink: 0
-                      }}
-                    >
-                      ✕
-                    </button>
-                  </div>
-                );
-              })}
+          {holidaysOpen && (
+            <>
+              <div style={{ fontSize: '12px', color: '#94a3b8', marginBottom: '16px' }}>
+                Add any upcoming holidays (no classes) to subtract them from predictions:
+              </div>
 
-            </div>
-          ) : (
-            <div style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', padding: '10px 0' }}>
-              No holidays added yet
-            </div>
+              <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
+                <input
+                  type="date"
+                  value={newHolidayDate}
+                  onChange={(e) => setNewHolidayDate(e.target.value)}
+                  style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '14px', fontWeight: '600', color: '#2d3748', outline: 'none', cursor: 'pointer', flex: 1 }}
+                />
+                <button
+                  onClick={() => {
+                    if (newHolidayDate) {
+                      addHoliday(newHolidayDate);
+                      setNewHolidayDate("");
+                    }
+                  }}
+                  style={{
+                    background: 'linear-gradient(135deg, #F7941D 0%, #E07B10 100%)',
+                    color: 'white',
+                    border: 'none',
+                    padding: '8px 16px',
+                    borderRadius: '8px',
+                    fontWeight: 'bold',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    boxShadow: '0 4px 6px rgba(247, 148, 29, 0.2)',
+                    transition: 'transform 0.1s'
+                  }}
+                >
+                  Add Holiday
+                </button>
+              </div>
+
+              {holidays.length > 0 ? (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {holidays.map(h => {
+                    const dateObj = new Date(h.date + 'T00:00:00');
+                    const formattedDate = dateObj.toLocaleDateString('en-US', {
+                      weekday: 'short',
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric'
+                    });
+                    const label = HOLIDAY_LABELS[h.date];
+                    const isManual = h.manual;
+                    return (
+                      <div key={h.date} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        background: isManual ? '#fff5f5' : '#f8fafc',
+                        border: `1px solid ${isManual ? '#fed7d7' : '#e2e8f0'}`,
+                        padding: '8px 14px',
+                        borderRadius: '10px',
+                      }}>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span style={{ fontSize: '13px', fontWeight: '700', color: isManual ? '#c53030' : '#1e293b' }}>
+                            {formattedDate}
+                          </span>
+                          {isManual ? (
+                            <span style={{ fontSize: '10px', fontWeight: '500', color: '#e53e3e', fontStyle: 'italic' }}>
+                              Added by you — tap ✕ to remove if added by mistake
+                            </span>
+                          ) : label ? (
+                            <span style={{ fontSize: '11px', fontWeight: '600', color: '#F7941D', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+                              {label}
+                            </span>
+                          ) : null}
+                        </div>
+                        <button
+                          onClick={() => removeHoliday(h.date)}
+                          style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: isManual ? '#e53e3e' : '#a0aec0',
+                            cursor: 'pointer',
+                            padding: '0 4px',
+                            fontSize: '16px',
+                            fontWeight: 'bold',
+                            lineHeight: 1,
+                            flexShrink: 0
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div style={{ fontSize: '12px', color: '#94a3b8', fontStyle: 'italic', textAlign: 'center', padding: '10px 0' }}>
+                  No holidays added yet
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -749,7 +788,7 @@ export default function Home() {
                   flex: 1, padding: '8px 0',
                   borderRadius: '10px', border: 'none',
                   background: bonusPct === v
-                    ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                    ? 'linear-gradient(135deg, #F7941D 0%, #E07B10 100%)'
                     : '#f1f5f9',
                   color: bonusPct === v ? 'white' : '#64748b',
                   fontSize: '13px', fontWeight: '700',
