@@ -150,6 +150,7 @@ export default function Home() {
   const [hasServerKey, setHasServerKey] = useState(true);
   const [twoCaptchaKey, setTwoCaptchaKey] = useState("");
   const [loginLoading, setLoginLoading] = useState(false);
+  const [loginTimer, setLoginTimer] = useState(0);
   const [loginError, setLoginError] = useState("");
   const [loadingStep, setLoadingStep] = useState(0);
   const [bonusPct, setBonusPct] = useState(0);
@@ -255,10 +256,15 @@ export default function Home() {
     setLoginLoading(true);
     setLoginError("");
     setLoadingStep(0);
+    setLoginTimer(0);
 
+    let seconds = 0;
     const interval = setInterval(() => {
-      setLoadingStep(prev => Math.min(prev + 1, 2));
-    }, 4500);
+      seconds++;
+      setLoginTimer(seconds);
+      if (seconds === 5) setLoadingStep(1);
+      if (seconds === 18) setLoadingStep(2);
+    }, 1000);
 
     try {
       const res = await fetch('/api/auth/login', {
@@ -426,6 +432,18 @@ export default function Home() {
                 <p style={{ color: '#718096', fontSize: '14px', margin: 0, minHeight: '40px', transition: 'all 0.3s' }}>
                   {loadingMessages[loadingStep]}
                 </p>
+                <div style={{ 
+                  marginTop: '16px', padding: '10px', background: '#f8fafc', 
+                  borderRadius: '8px', border: '1px solid #edf2f7',
+                  fontSize: '13px', fontWeight: '600', color: loginTimer > 20 ? '#d69e2e' : '#4a5568'
+                }}>
+                  ⏱️ {loginTimer}s elapsed<br />
+                  <span style={{ fontSize: '11px', color: '#718096', fontWeight: '500', marginTop: '4px', display: 'inline-block' }}>
+                    {loginTimer <= 20 
+                      ? "Approximate time is about 20 seconds to get in." 
+                      : "We need a few more seconds to bypass security. Thanks for your patience."}
+                  </span>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleNativeLogin} style={{ display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'left' }}>
