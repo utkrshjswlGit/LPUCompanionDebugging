@@ -282,7 +282,6 @@ export default function Home() {
 
       if (data.success) {
         localStorage.setItem("lpu_token", data.token);
-        localStorage.setItem("lpu_token_timestamp", Date.now().toString());
         if (!hasServerKey && twoCaptchaKey) {
           localStorage.setItem("lpu_2captcha_key", twoCaptchaKey);
         }
@@ -294,12 +293,6 @@ export default function Home() {
           setStudentInfo(summary);
           if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
           if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
-          
-          localStorage.setItem("lpu_cache_detail", JSON.stringify(detail));
-          localStorage.setItem("lpu_cache_schedule", JSON.stringify(ds || {}));
-          localStorage.setItem("lpu_cache_summary", JSON.stringify(summary));
-          if (cgpaInfoRes) localStorage.setItem("lpu_cache_cgpa", JSON.stringify(cgpaInfoRes));
-          
           setHasToken(true);
         } else {
           loadData();
@@ -317,43 +310,24 @@ export default function Home() {
   };
 
   async function loadData() {
+    setLoading(true);
     try {
       const token = localStorage.getItem("lpu_token");
-      const timestamp = localStorage.getItem("lpu_token_timestamp");
-      
-      if (!token || !timestamp || Date.now() - parseInt(timestamp) > 1200000) {
-        localStorage.removeItem("lpu_token");
-        localStorage.removeItem("lpu_token_timestamp");
+      if (!token) {
         setHasToken(false);
         setLoading(false);
         return;
       }
 
       setHasToken(true);
-      
-      const cachedDetail = localStorage.getItem("lpu_cache_detail");
-      if (cachedDetail) {
-        setDetailData(JSON.parse(cachedDetail));
-        setDailySchedule(JSON.parse(localStorage.getItem("lpu_cache_schedule") || "{}"));
-        setStudentInfo(JSON.parse(localStorage.getItem("lpu_cache_summary") || "null"));
-        const cachedCgpa = localStorage.getItem("lpu_cache_cgpa");
-        if (cachedCgpa) setCgpaInfo(JSON.parse(cachedCgpa));
-        setLoading(false);
-      } else {
-        setLoading(true);
-      }
-
       const res = await fetch(`/api/attendance?token=${token}`);
       if (res.status === 401) {
         localStorage.removeItem("lpu_token");
-        localStorage.removeItem("lpu_token_timestamp");
         setHasToken(false);
         setLoading(false);
         return;
       }
       if (!res.ok) throw new Error(`API returned ${res.status}`);
-
-      localStorage.setItem("lpu_token_timestamp", Date.now().toString());
 
       const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = await res.json();
       setDetailData(detail);
@@ -363,20 +337,12 @@ export default function Home() {
       if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
       if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
 
-      localStorage.setItem("lpu_cache_detail", JSON.stringify(detail));
-      localStorage.setItem("lpu_cache_schedule", JSON.stringify(ds || {}));
-      localStorage.setItem("lpu_cache_summary", JSON.stringify(summary));
-      if (cgpaInfoRes) localStorage.setItem("lpu_cache_cgpa", JSON.stringify(cgpaInfoRes));
 
     } catch (e) {
       console.error(e.message);
-      const hasCache = !!localStorage.getItem("lpu_cache_detail");
-      if (!hasCache) {
-        setLoginError("Failed to fetch attendance data. The session might be expired or the server is busy.");
-        setHasToken(false);
-        localStorage.removeItem("lpu_token");
-        localStorage.removeItem("lpu_token_timestamp");
-      }
+      setLoginError("Failed to fetch attendance data. The session might be expired or the server is busy.");
+      setHasToken(false);
+      localStorage.removeItem("lpu_token");
     } finally {
       setLoading(false);
     }
@@ -575,11 +541,6 @@ export default function Home() {
           <button
             onClick={() => {
               localStorage.removeItem("lpu_token");
-              localStorage.removeItem("lpu_token_timestamp"); 
-              localStorage.removeItem("lpu_cache_detail");
-              localStorage.removeItem("lpu_cache_schedule");
-              localStorage.removeItem("lpu_cache_summary");
-              localStorage.removeItem("lpu_cache_cgpa");
               setHasToken(false);
             }}
             className={styles.loginSubmitBtn}
@@ -601,18 +562,7 @@ export default function Home() {
             <div className={styles.subtitle}>{studentInfo?.studentName} | {studentInfo?.regNo}</div>
           </div>
           <button
-            onClick={() => { 
-              localStorage.removeItem("lpu_token"); 
-              localStorage.removeItem("lpu_token_timestamp"); 
-              localStorage.removeItem("lpu_bonus_pct"); 
-              localStorage.removeItem("lpu_cache_detail");
-              localStorage.removeItem("lpu_cache_schedule");
-              localStorage.removeItem("lpu_cache_summary");
-              localStorage.removeItem("lpu_cache_cgpa");
-              setBonusPct(0); 
-              setHasToken(false); 
-              setActiveTab('attendance'); 
-            }}
+            onClick={() => { localStorage.removeItem("lpu_token"); localStorage.removeItem("lpu_bonus_pct"); setBonusPct(0); setHasToken(false); setActiveTab('attendance'); }}
             className={styles.signOutBtn}
           >Sign Out</button>
         </div>
