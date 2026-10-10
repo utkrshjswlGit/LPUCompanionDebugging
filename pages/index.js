@@ -67,7 +67,7 @@ function SubjectRow({ subject, bonusPct }) {
 
   return (
     <div className={styles.subjectCard}>
-      {/* Header row: badge + name + percentage */}
+      
       <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
         <div style={{ flex: 1, paddingRight: '12px' }}>
           <div className={styles.subjectCodeBadge}>{subjectCode}</div>
@@ -89,12 +89,12 @@ function SubjectRow({ subject, bonusPct }) {
         </div>
       </div>
 
-      {/* Progress bar */}
+      
       <div className={styles.barTrack}>
         <div className={styles.barFill} style={{ width: `${Math.min(prediction.currentPct, 100)}%`, background: color }} />
       </div>
 
-      {/* Info rows */}
+      
       <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '12px' }}>
         {[
           { label: "Attended / Delivered", value: `${rawAttended} / ${held}` },
@@ -124,7 +124,7 @@ export default function Home() {
   const [holidaysOpen, setHolidaysOpen] = useState(false);
 
   const [detailData, setDetailData] = useState([]);
-  const [dailySchedule, setDailySchedule] = useState({});
+  const [dailySchedule, setDailySchedule] = useState();
   const [endDate, setEndDate] = useState("2026-12-11");
 
   const PRESET_HOLIDAYS = [
@@ -187,17 +187,17 @@ export default function Home() {
             : item
         );
 
-        // Only keep user-manually-added holidays; discard stale presets
+        
         const manualOnly = normalised.filter(h => h.manual === true);
 
-        // Merge manual holidays with fresh presets
+        
         const manualDates = new Set(manualOnly.map(h => h.date));
         const merged = [
           ...manualOnly,
           ...PRESET_HOLIDAYS.filter(h => !manualDates.has(h.date)),
         ].sort((a, b) => a.date.localeCompare(b.date));
 
-        // Auto-clean any holidays saved beyond the semester end date
+        
         const resolvedEndDate = savedEndDate || "2026-12-11";
         const cleaned = merged.filter(h => h.date <= resolvedEndDate);
 
@@ -282,6 +282,7 @@ export default function Home() {
 
       if (data.success) {
         localStorage.setItem("lpu_token", data.token);
+        localStorage.setItem("lpu_token_timestamp", Date.now().toString());
         if (!hasServerKey && twoCaptchaKey) {
           localStorage.setItem("lpu_2captcha_key", twoCaptchaKey);
         }
@@ -289,7 +290,7 @@ export default function Home() {
         if (data.dashboardData) {
           const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = data.dashboardData;
           setDetailData(detail);
-          setDailySchedule(ds || {});
+          setDailySchedule(ds || );
           setStudentInfo(summary);
           if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
           if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
@@ -313,7 +314,11 @@ export default function Home() {
     setLoading(true);
     try {
       const token = localStorage.getItem("lpu_token");
-      if (!token) {
+      const timestamp = localStorage.getItem("lpu_token_timestamp");
+      
+      if (!token || (timestamp && Date.now() - parseInt(timestamp) > 1200000)) {
+        localStorage.removeItem("lpu_token");
+        localStorage.removeItem("lpu_token_timestamp");
         setHasToken(false);
         setLoading(false);
         return;
@@ -323,15 +328,18 @@ export default function Home() {
       const res = await fetch(`/api/attendance?token=${token}`);
       if (res.status === 401) {
         localStorage.removeItem("lpu_token");
+        localStorage.removeItem("lpu_token_timestamp");
         setHasToken(false);
         setLoading(false);
         return;
       }
       if (!res.ok) throw new Error(`API returned ${res.status}`);
 
+      localStorage.setItem("lpu_token_timestamp", Date.now().toString());
+
       const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = await res.json();
       setDetailData(detail);
-      setDailySchedule(ds || {});
+      setDailySchedule(ds || );
       setStudentInfo(summary);
 
       if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
@@ -343,6 +351,7 @@ export default function Home() {
       setLoginError("Failed to fetch attendance data. The session might be expired or the server is busy.");
       setHasToken(false);
       localStorage.removeItem("lpu_token");
+      localStorage.removeItem("lpu_token_timestamp");
     } finally {
       setLoading(false);
     }
@@ -361,7 +370,7 @@ export default function Home() {
 
 
   const remainingData = useMemo(() => {
-    const data = {};
+    const data = ;
     const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
     if (Object.keys(dailySchedule).length > 0) {
@@ -596,7 +605,7 @@ export default function Home() {
           <CgpaPlanner cgpaInfo={cgpaInfo} studentInfo={studentInfo} />
         ) : (
           <>
-            {/* Hero overall attendance card */}
+            
             <div className={styles.heroCard}>
               <div style={{ fontSize: '11px', fontWeight: '700', color: 'rgba(255,255,255,0.8)', textTransform: 'uppercase', letterSpacing: '0.8px', marginBottom: '4px' }}>
                 Overall Attendance

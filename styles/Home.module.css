@@ -44,7 +44,7 @@
   border-top: 1px solid #edf2f7;
 }
 
-/* ─── Hero / Overall Attendance Card ─────────────── */
+
 .heroCard {
   background: linear-gradient(135deg, #F7941D 0%, #E07B10 100%);
   border-radius: 20px;
@@ -74,7 +74,7 @@
   background: rgba(255,255,255,0.07);
 }
 
-/* ─── Cards ───────────────────────────────────────── */
+
 .card {
   background: white;
   border-radius: 16px;
@@ -89,7 +89,7 @@
   box-shadow: 0 4px 16px rgba(0,0,0,0.08);
 }
 
-/* ─── Subject Card ────────────────────────────────── */
+
 .subjectCard {
   background: #fff8f0;
   border-radius: 16px;
@@ -118,7 +118,7 @@
   margin-bottom: 6px;
 }
 
-/* ─── Stats Grid ──────────────────────────────────── */
+
 .statGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -163,7 +163,7 @@
   margin-top: 4px;
 }
 
-/* ─── Progress Bar ────────────────────────────────── */
+
 .barTrack {
   height: 8px;
   background: rgba(0,0,0,0.08);
@@ -179,7 +179,7 @@
   transition: width 0.6s ease-in-out;
 }
 
-/* ─── Info Row inside subject card ───────────────── */
+
 .infoRow {
   display: flex;
   justify-content: space-between;
@@ -191,7 +191,7 @@
   margin-bottom: 6px;
 }
 
-/* ─── Tabs ────────────────────────────────────────── */
+
 .tabsBar {
   display: flex;
   gap: 8px;
@@ -220,7 +220,7 @@
   box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
 
-/* ─── Sign Out Button ─────────────────────────────── */
+
 .signOutBtn {
   background: #fff5eb;
   color: #E07B10;
@@ -237,7 +237,7 @@
   background: #fde9c5;
 }
 
-/* ─── Big Percentage ──────────────────────────────── */
+
 .bigPct {
   font-size: 52px;
   font-weight: 900;
@@ -245,7 +245,7 @@
   margin-bottom: 6px;
 }
 
-/* ─── Header ──────────────────────────────────────── */
+
 .header {
   display: flex;
   justify-content: space-between;
@@ -267,7 +267,7 @@
   font-weight: 500;
 }
 
-/* ─── Login ───────────────────────────────────────── */
+
 .loginContainer {
   display: flex;
   flex-direction: column;
@@ -335,7 +335,7 @@
   transform: none;
 }
 
-/* ─── Misc ────────────────────────────────────────── */
+
 .subjectList {
   display: flex;
   flex-direction: column;
@@ -400,7 +400,7 @@
   font-weight: 700;
 }
 
-/* ─── CGPA Planner ────────────────────────────────── */
+
 .cgpaContainer {
   display: flex;
   flex-direction: column;
@@ -537,7 +537,7 @@
   box-shadow: 0 6px 20px rgba(247,148,29,0.45);
 }
 
-/* ─── Responsive ──────────────────────────────────── */
+
 @media (max-width: 480px) {
   .loginContainer { padding: 16px; justify-content: flex-start; padding-top: 40px; }
   .loginTitle { font-size: 24px; }
@@ -553,7 +553,7 @@
   .subjectRow > div:first-child { flex: 100%; margin-bottom: 8px; }
 }
 
-/* ─── Misc utility ────────────────────────────────── */
+
 .liveBadge { padding: 4px 12px; border-radius: 12px; font-weight: 600; font-size: 14px; }
 .footer { text-align: center; font-size: 12px; color: #a0aec0; margin-top: 32px; padding-bottom: 20px; }
 .cardLabel { font-size: 14px; color: #718096; font-weight: 600; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }

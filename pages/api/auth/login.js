@@ -229,7 +229,7 @@ export default async function handler(req, res) {
     });
   } finally {
     if (browser) {
-      await browser.close().catch(() => {});
+      await browser.close().catch(() => );
     }
   }
 }

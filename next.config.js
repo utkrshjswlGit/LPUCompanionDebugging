@@ -1,7 +1,7 @@
 const nextConfig = {
   reactStrictMode: true,
 
-  // Keep Puppeteer + Chromium as external server-side packages.
+  
   experimental: {
     serverComponentsExternalPackages: [
       "@sparticuz/chromium",
