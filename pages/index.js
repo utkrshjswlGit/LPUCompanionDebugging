@@ -124,7 +124,7 @@ export default function Home() {
   const [holidaysOpen, setHolidaysOpen] = useState(false);
 
   const [detailData, setDetailData] = useState([]);
-  const [dailySchedule, setDailySchedule] = useState();
+  const [dailySchedule, setDailySchedule] = useState({});
   const [endDate, setEndDate] = useState("2026-12-11");
 
   const PRESET_HOLIDAYS = [
@@ -290,7 +290,7 @@ export default function Home() {
         if (data.dashboardData) {
           const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = data.dashboardData;
           setDetailData(detail);
-          setDailySchedule(ds || );
+          setDailySchedule(ds || {});
           setStudentInfo(summary);
           if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
           if (cgpaInfoRes) setCgpaInfo(cgpaInfoRes);
@@ -316,7 +316,7 @@ export default function Home() {
       const token = localStorage.getItem("lpu_token");
       const timestamp = localStorage.getItem("lpu_token_timestamp");
       
-      if (!token || (timestamp && Date.now() - parseInt(timestamp) > 1200000)) {
+      if (!token || !timestamp || Date.now() - parseInt(timestamp) > 1200000) {
         localStorage.removeItem("lpu_token");
         localStorage.removeItem("lpu_token_timestamp");
         setHasToken(false);
@@ -339,7 +339,7 @@ export default function Home() {
 
       const { detail, summary, dailySchedule: ds, cgpaInfo: cgpaInfoRes } = await res.json();
       setDetailData(detail);
-      setDailySchedule(ds || );
+      setDailySchedule(ds || {});
       setStudentInfo(summary);
 
       if (summary?.regNo) localStorage.setItem("lpu_reg_no", summary.regNo);
@@ -370,7 +370,7 @@ export default function Home() {
 
 
   const remainingData = useMemo(() => {
-    const data = ;
+    const data = {};
     const JS_DAY_TO_KEY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
     if (Object.keys(dailySchedule).length > 0) {

@@ -6,7 +6,7 @@ const UMS_BASE   = `${UMS_ORIGIN}/lpuums`;
 
 function parseCookieString(cookieStr, domain = "ums.lpu.in") {
   let decoded = cookieStr;
-  try { decoded = decodeURIComponent(cookieStr); } catch (_) 
+  try { decoded = decodeURIComponent(cookieStr); } catch (_) {}
 
   return decoded
     .split(";")
@@ -81,7 +81,7 @@ export default async function handler(req, res) {
     return res.status(502).json({ error: err.message });
   } finally {
     if (browser) {
-      await browser.close().catch(() => );
+      await browser.close().catch(() => {});
     }
   }
 }
