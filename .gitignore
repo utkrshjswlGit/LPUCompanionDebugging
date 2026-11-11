@@ -26,3 +26,5 @@ next-env.d.ts
 
 .DS_Store
 Thumbs.db
+aws-service/node_modules
+aws-service/.env
