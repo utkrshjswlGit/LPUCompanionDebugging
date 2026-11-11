@@ -150,20 +150,27 @@ export default async function handler(req, res) {
     );
 
     try {
-      await Promise.all([
-        page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 20000 }),
-        page.evaluate((btnName) => {
-          const btn = document.querySelector(`[name="${btnName}"]`);
-          if (btn) btn.click();
-          else {
-            const form = document.querySelector("form");
-            if (form) form.submit();
-          }
-        }, formFields.btnName),
-      ]);
+      // Start listening for navigation BEFORE clicking — avoids the
+      // "Navigating frame was detached" race where the frame detaches
+      // before waitForNavigation can attach its listener.
+      const navigationPromise = page.waitForNavigation({
+        waitUntil: "domcontentloaded",
+        timeout: 20000,
+      });
+
+      await page.evaluate((btnName) => {
+        const btn = document.querySelector(`[name="${btnName}"]`);
+        if (btn) btn.click();
+        else {
+          const form = document.querySelector("form");
+          if (form) form.submit();
+        }
+      }, formFields.btnName);
+
+      await navigationPromise;
     } catch (navErr) {
-      if (navErr.name === 'TimeoutError') {
-        console.warn("[Login] Navigation timeout, proceeding to check page state for errors...");
+      if (navErr.name === "TimeoutError" || navErr.message.includes("detached")) {
+        console.warn("[Login] Navigation timeout or detach, proceeding to check page state...");
       } else {
         throw navErr;
       }
