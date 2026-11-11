@@ -13,12 +13,12 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "No session token provided" });
   }
 
-  const serviceUrl    = process.env.AWS_SERVICE_URL;
-  const serviceSecret = process.env.AWS_SERVICE_SECRET;
+  const serviceUrl    = (process.env.AWS_SERVICE_URL || "").trim();
+  const serviceSecret = (process.env.AWS_SERVICE_SECRET || "").trim();
 
   if (!serviceUrl || !serviceSecret) {
     return res.status(500).json({
-      error: "AWS_SERVICE_URL or AWS_SERVICE_SECRET is not configured on Vercel.",
+      error: `Missing configuration: AWS_SERVICE_URL (${serviceUrl ? "present" : "MISSING"}), AWS_SERVICE_SECRET (${serviceSecret ? "present" : "MISSING"}).`,
     });
   }
 
